@@ -333,8 +333,16 @@ pub fn register_query_functions(conn: &Connection) -> rusqlite::Result<()> {
 
 fn is_score_literal(value: &str) -> bool {
     let normalized = value.trim();
-    let separator = if normalized.contains('-') { '-' } else if normalized.contains(':') { ':' } else { return false };
-    let Some((home, away)) = normalized.split_once(separator) else { return false };
+    let separator = if normalized.contains('-') {
+        '-'
+    } else if normalized.contains(':') {
+        ':'
+    } else {
+        return false;
+    };
+    let Some((home, away)) = normalized.split_once(separator) else {
+        return false;
+    };
     !home.trim().is_empty()
         && !away.trim().is_empty()
         && home.trim().len() <= 2
@@ -488,7 +496,9 @@ pub fn query_matches(
     if !filter.column_filters.is_empty() {
         for (column, raw_value) in &filter.column_filters {
             let value = raw_value.trim();
-            if value.is_empty() { continue; }
+            if value.is_empty() {
+                continue;
+            }
 
             let metadata_column = match column.as_str() {
                 "Tarih" => Some("match_date"),
@@ -519,22 +529,31 @@ pub fn query_matches(
                 let identifier = format!("\"{name}\"");
                 if (column == "Skor" || column == "İY Skor") && is_score_literal(value) {
                     let normalized = crate::score_normalize(value);
-                    conditions.push(format!("exor_score_normalize(COALESCE({identifier}, '')) = ?"));
+                    conditions.push(format!(
+                        "exor_score_normalize(COALESCE({identifier}, '')) = ?"
+                    ));
                     values.push(Value::Text(normalized));
                     continue;
                 }
                 add_column_value_filter(&mut conditions, &mut values, &identifier, value);
             } else if let Some(ordinal) = market_ordinal {
                 if !(0..=999).contains(&ordinal) {
-                    return Err(io::Error::new(io::ErrorKind::InvalidInput,
-                        format!("Market kolonu desteklenen aralığın dışında: {column}")).into());
+                    return Err(io::Error::new(
+                        io::ErrorKind::InvalidInput,
+                        format!("Market kolonu desteklenen aralığın dışında: {column}"),
+                    )
+                    .into());
                 }
                 let market_col = format!("\"c{:03}\"", ordinal);
-                let expression = format!("(SELECT {market_col} FROM match_odds WHERE match_id = matches.id)");
+                let expression =
+                    format!("(SELECT {market_col} FROM match_odds WHERE match_id = matches.id)");
                 add_column_value_filter(&mut conditions, &mut values, &expression, value);
             } else {
-                return Err(io::Error::new(io::ErrorKind::InvalidInput,
-                    format!("Arşiv kolonu Rust veritabanında bulunamadı: {column}")).into());
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!("Arşiv kolonu Rust veritabanında bulunamadı: {column}"),
+                )
+                .into());
             }
         }
     }
@@ -548,11 +567,13 @@ pub fn query_matches(
         let mut checks = Vec::new();
         for group in missing_groups {
             for market_name in group {
-                let ordinal: Option<i64> = conn.query_row(
-                    "SELECT ordinal FROM market_columns WHERE name = ?1",
-                    [market_name],
-                    |row| row.get(0),
-                ).ok();
+                let ordinal: Option<i64> = conn
+                    .query_row(
+                        "SELECT ordinal FROM market_columns WHERE name = ?1",
+                        [market_name],
+                        |row| row.get(0),
+                    )
+                    .ok();
                 if let Some(ordinal) = ordinal {
                     if (0..=999).contains(&ordinal) {
                         let market_col = format!("\"c{:03}\"", ordinal);
@@ -572,17 +593,24 @@ pub fn query_matches(
     }
 
     if let Some(market_name) = filter.candidate_market.as_deref() {
-        let ordinal: i64 = conn.query_row(
-            "SELECT ordinal FROM market_columns WHERE name = ?1",
-            [market_name],
-            |row| row.get(0),
-        ).map_err(|_| io::Error::new(
-            io::ErrorKind::InvalidInput,
-            format!("Aday sorgusu için market kolonu bulunamadı: {market_name}"),
-        ))?;
+        let ordinal: i64 = conn
+            .query_row(
+                "SELECT ordinal FROM market_columns WHERE name = ?1",
+                [market_name],
+                |row| row.get(0),
+            )
+            .map_err(|_| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!("Aday sorgusu için market kolonu bulunamadı: {market_name}"),
+                )
+            })?;
         if !(0..=999).contains(&ordinal) {
-            return Err(io::Error::new(io::ErrorKind::InvalidInput,
-                "Aday market kolonu desteklenen aralığın dışında.").into());
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "Aday market kolonu desteklenen aralığın dışında.",
+            )
+            .into());
         }
         let market_col = format!("\"c{:03}\"", ordinal);
         conditions.push("TRIM(COALESCE(match_date, '')) <> ''".to_string());
@@ -1428,9 +1456,8 @@ mod tests {
             ],
             ..Default::default()
         };
-        let result = query_matches(
-            &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
-        ).unwrap();
+        let result =
+            query_matches(&conn, &filter, SortField::Date, SortDirection::Asc, 20, 0).unwrap();
         assert_eq!(result.total, 1);
         assert_eq!(result.matches[0].id, 2);
     }
@@ -1442,9 +1469,8 @@ mod tests {
             column_filters: vec![("Skor".to_string(), "2-0".to_string())],
             ..Default::default()
         };
-        let exact_result = query_matches(
-            &conn, &exact, SortField::Date, SortDirection::Asc, 20, 0
-        ).unwrap();
+        let exact_result =
+            query_matches(&conn, &exact, SortField::Date, SortDirection::Asc, 20, 0).unwrap();
         assert_eq!(exact_result.total, 1);
         assert_eq!(exact_result.matches[0].id, 1);
 
@@ -1452,9 +1478,8 @@ mod tests {
             column_filters: vec![("Skor".to_string(), "2".to_string())],
             ..Default::default()
         };
-        let text_result = query_matches(
-            &conn, &text, SortField::Date, SortDirection::Asc, 20, 0
-        ).unwrap();
+        let text_result =
+            query_matches(&conn, &text, SortField::Date, SortDirection::Asc, 20, 0).unwrap();
         assert_eq!(text_result.total, 1);
     }
 
@@ -1465,9 +1490,7 @@ mod tests {
             column_filters: vec![("missing_column".to_string(), "x".to_string())],
             ..Default::default()
         };
-        assert!(query_matches(
-            &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
-        ).is_err());
+        assert!(query_matches(&conn, &filter, SortField::Date, SortDirection::Asc, 20, 0).is_err());
     }
 
     #[test]
@@ -1487,9 +1510,12 @@ mod tests {
     #[test]
     fn candidate_query_requires_score_and_at_least_one_odds_value() {
         let conn = test_connection();
-        conn.execute("UPDATE matches SET score = '' WHERE id = 2", []).unwrap();
-        conn.execute("DELETE FROM odds_values WHERE match_id = 3", []).unwrap();
-        conn.execute("UPDATE match_odds SET c000 = '' WHERE match_id = 3", []).unwrap();
+        conn.execute("UPDATE matches SET score = '' WHERE id = 2", [])
+            .unwrap();
+        conn.execute("DELETE FROM odds_values WHERE match_id = 3", [])
+            .unwrap();
+        conn.execute("UPDATE match_odds SET c000 = '' WHERE match_id = 3", [])
+            .unwrap();
         let filter = MatchFilter {
             candidate_market: Some("MS1".to_string()),
             ..Default::default()
