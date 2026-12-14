@@ -76,6 +76,45 @@
     </div>
     <div class="archive-section-content" id="archiveSectionContent">
       <div class="archive-summary" id="arsivBilgi">Arşiv henüz yüklenmedi. “Arşivi Aç” düğmesine bas.</div>
+      <section id="rustArchivePanel" aria-labelledby="rustArchiveTitle">
+        <div class="rust-archive-head">
+          <h3 class="rust-archive-title" id="rustArchiveTitle">RUST MOTORU · ARŞİV SORGUSU</h3>
+          <span id="rustArchiveStatus" role="status" aria-live="polite">Rust API bağlantısı kontrol ediliyor…</span>
+        </div>
+        <p class="rust-archive-meta" id="rustArchiveMeta">Aday SQLite veritabanı bilgisi bekleniyor.</p>
+        <div class="rust-archive-filters">
+          <div class="rust-archive-field"><label for="rustArchiveDateFrom">Başlangıç tarihi</label><input id="rustArchiveDateFrom" type="date"></div>
+          <div class="rust-archive-field"><label for="rustArchiveDateTo">Bitiş tarihi</label><input id="rustArchiveDateTo" type="date"></div>
+          <div class="rust-archive-field"><label for="rustArchiveLeague">Lig / Sezon</label><input id="rustArchiveLeague" type="search" placeholder="Lig adı"></div>
+          <div class="rust-archive-field"><label for="rustArchiveTeam">Takım (ev veya deplasman)</label><input id="rustArchiveTeam" type="search" placeholder="Takım adı"></div>
+          <div class="rust-archive-field"><label for="rustArchiveScore">Maç skoru</label><input id="rustArchiveScore" type="search" placeholder="2-1"></div>
+          <div class="rust-archive-field"><label for="rustArchiveHtScore">İlk yarı skoru</label><input id="rustArchiveHtScore" type="search" placeholder="1-0"></div>
+          <div class="rust-archive-field"><label for="rustArchiveMarket">Oran marketi</label><select id="rustArchiveMarket"><option value="">Market seçme (tüm maçlar)</option></select></div>
+          <div class="rust-archive-field"><label for="rustArchiveOddsMin">Minimum / maksimum oran</label><div class="rust-archive-odds-range"><input id="rustArchiveOddsMin" type="text" inputmode="decimal" placeholder="Min"><input id="rustArchiveOddsMax" type="text" inputmode="decimal" placeholder="Maks"></div></div>
+          <div class="rust-archive-field"><label for="rustArchiveSort">Sıralama</label><select id="rustArchiveSort"><option value="date">Tarih</option><option value="league">Lig</option><option value="home_team">Ev sahibi</option><option value="away_team">Deplasman</option></select></div>
+          <div class="rust-archive-field"><label for="rustArchiveDirection">Yön</label><select id="rustArchiveDirection"><option value="desc">Azalan</option><option value="asc">Artan</option></select></div>
+        </div>
+        <div class="rust-archive-actions">
+          <button type="button" class="btn-primary btn-sm" id="rustArchiveSearch">Rust ile Sorgula</button>
+          <button type="button" class="btn-secondary btn-sm" id="rustArchiveReset">Filtreleri Temizle</button>
+          <button type="button" class="btn-secondary btn-sm" id="rustArchiveRefresh">API Bağlantısını Yenile</button>
+        </div>
+        <div class="rust-archive-results">
+          <table id="rustArchiveTable">
+            <thead><tr><th>Tarih</th><th>Saat</th><th>Lig / Sezon</th><th>Maç</th><th>İY</th><th>MS</th><th>Seçili oran</th></tr></thead>
+            <tbody id="rustArchiveRows"><tr><td colspan="7">Rust API bağlantısı bekleniyor.</td></tr></tbody>
+          </table>
+        </div>
+        <div class="rust-archive-pager">
+          <span class="rust-archive-pager-info" id="rustArchiveCount">0 eşleşme</span>
+          <div class="rust-archive-page-controls">
+            <button type="button" class="btn-secondary btn-sm" id="rustArchivePrev" disabled>Önceki</button>
+            <span class="rust-archive-pager-info" id="rustArchivePageInfo">Sayfa 1 / 1</span>
+            <button type="button" class="btn-secondary btn-sm" id="rustArchiveNext" disabled>Sonraki</button>
+          </div>
+        </div>
+        <div class="rust-archive-foot"><span id="rustArchiveTiming"></span><span>Salt okunur Rust sorgusu · Eski arşiv ve analiz akışı korunur.</span></div>
+      </section>
       <div id="archiveAudit" class="archive-audit"></div>
       <div class="archive-table-wrap" id="arsivTabloAlani">
         <div class="analysis-empty">Tarihsel arşiv tablosunu görüntülemek için arşivi aç.</div>
