@@ -152,11 +152,16 @@ fn parse_match_query(
         score: parameters.get("score").cloned(),
         ht_score: parameters.get("ht_score").cloned(),
         odds: None,
-        column_filters: parameters.iter()
-            .filter_map(|(key, value)| key.strip_prefix("filter.").map(|column| (column.to_string(), value.clone())))
+        column_filters: parameters
+            .iter()
+            .filter_map(|(key, value)| {
+                key.strip_prefix("filter.")
+                    .map(|column| (column.to_string(), value.clone()))
+            })
             .collect(),
         candidate_market: parameters.get("candidate_market").cloned(),
-        missing_odds_only: parameters.get("missing_odds_only")
+        missing_odds_only: parameters
+            .get("missing_odds_only")
             .is_some_and(|value| value == "1" || value.eq_ignore_ascii_case("true")),
     };
 
