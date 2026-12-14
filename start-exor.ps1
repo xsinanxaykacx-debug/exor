@@ -33,7 +33,7 @@ if (Test-LocalPort 8000) {
     Write-Host "Statik/proxy sunucusu zaten çalışıyor: http://localhost:8000" -ForegroundColor Green
 }
 else {
-    Start-Process -FilePath "powershell.exe" -ArgumentList "-NoExit -ExecutionPolicy Bypass -File $proxyScript"
+    Start-Process -FilePath "powershell.exe" -ArgumentList "-NoExit -ExecutionPolicy Bypass -File `"$proxyScript`""
     Write-Host "EXOR statik/proxy sunucusu yeni pencerede başlatıldı." -ForegroundColor Green
 }
 
@@ -41,7 +41,7 @@ if (Test-LocalPort 8001) {
     Write-Host "Rust API zaten çalışıyor: http://127.0.0.1:8001" -ForegroundColor Green
 }
 else {
-    Start-Process -FilePath "powershell.exe" -ArgumentList "-NoExit -ExecutionPolicy Bypass -File $rustScript"
+    Start-Process -FilePath "powershell.exe" -ArgumentList "-NoExit -ExecutionPolicy Bypass -File `"$rustScript`""
     Write-Host "Rust API yeni pencerede başlatıldı." -ForegroundColor Green
 }
 
