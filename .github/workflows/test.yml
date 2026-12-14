@@ -26,6 +26,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check Rust browser adapter syntax
+        run: |
+          node --check dist/js/data/rust-archive.js
+          node --check dist/js/main.js
+
       - name: Run tests with coverage thresholds
         run: npm run test:coverage
 
