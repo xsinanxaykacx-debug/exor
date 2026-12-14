@@ -1522,9 +1522,8 @@ mod tests {
             candidate_market: Some("MS1".to_string()),
             ..Default::default()
         };
-        let result = query_matches(
-            &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
-        ).unwrap();
+        let result =
+            query_matches(&conn, &filter, SortField::Date, SortDirection::Asc, 20, 0).unwrap();
         assert_eq!(result.total, 1);
         assert_eq!(result.matches[0].id, 1);
     }
