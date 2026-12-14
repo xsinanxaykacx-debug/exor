@@ -152,6 +152,11 @@ fn parse_match_query(
         score: parameters.get("score").cloned(),
         ht_score: parameters.get("ht_score").cloned(),
         odds: None,
+        column_filters: parameters.iter()
+            .filter_map(|(key, value)| key.strip_prefix("filter.").map(|column| (column.to_string(), value.clone())))
+            .collect(),
+        candidates_only: parameters.get("candidates_only")
+            .is_some_and(|value| value == "1" || value.eq_ignore_ascii_case("true")),
     };
 
     let has_odds_parameter = ["odds_ordinal", "odds_min", "odds_max"]
