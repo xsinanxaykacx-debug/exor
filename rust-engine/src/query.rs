@@ -522,8 +522,11 @@ pub fn query_matches(
                     "SELECT ordinal FROM market_columns WHERE name = ?1",
                     [column],
                     |row| row.get(0),
-                ).ok()
-            } else { None };
+                )
+                .ok()
+            } else {
+                None
+            };
 
             if let Some(name) = metadata_column {
                 let identifier = format!("\"{name}\"");
@@ -1500,9 +1503,8 @@ mod tests {
             missing_odds_only: true,
             ..Default::default()
         };
-        let result = query_matches(
-            &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
-        ).unwrap();
+        let result =
+            query_matches(&conn, &filter, SortField::Date, SortDirection::Asc, 20, 0).unwrap();
         assert_eq!(result.total, 1);
         assert_eq!(result.matches[0].id, 3);
     }
@@ -1526,5 +1528,4 @@ mod tests {
         assert_eq!(result.total, 1);
         assert_eq!(result.matches[0].id, 1);
     }
-
 }
