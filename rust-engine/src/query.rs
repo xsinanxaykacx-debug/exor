@@ -33,6 +33,10 @@ pub struct MatchFilter {
     pub score: Option<String>,
     pub ht_score: Option<String>,
     pub odds: Option<OddsFilter>,
+    /// Exact archive-column filters. Values support text contains and numeric operators.
+    pub column_filters: Vec<(String, String)>,
+    /// Candidate mode requires a final score and at least one stored odds value.
+    pub candidates_only: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -435,6 +439,55 @@ pub fn query_matches(
             conditions.push("exor_score_normalize(COALESCE(ht_score, '')) = ?".to_string());
         }
         values.push(Value::Text(crate::score_normalize(value)));
+    }
+
+    if !filter.column_filters.is_empty() {
+        let mut available = std::collections::HashSet::new();
+        let mut columns = conn.prepare("SELECT name FROM pragma_table_info('matches')")?;
+        let rows = columns.query_map([], |row| row.get::<_, String>(0))?;
+        for row in rows { available.insert(row?); }
+
+        for (column, raw_value) in &filter.column_filters {
+            if !available.contains(column) {
+                return Err(io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    format!("Bilinmeyen arşiv kolonu: {column}"),
+                ).into());
+            }
+            let identifier = format!("\"{}\"", column.replace('"', "\"\""));
+            let value = raw_value.trim();
+            let mut numeric_filter = None;
+            for operator in [">=", "<=", ">", "<", "="] {
+                if let Some(number_text) = value.strip_prefix(operator) {
+                    if let Ok(number) = number_text.trim().replace(',', ".").parse::<f64>() {
+                        if !number.is_finite() {
+                            return Err(io::Error::new(io::ErrorKind::InvalidInput,
+                                "Sayısal filtre sonlu olmalıdır.").into());
+                        }
+                        numeric_filter = Some((operator, number));
+                        break;
+                    }
+                }
+            }
+            if let Some((operator, number)) = numeric_filter {
+                conditions.push(format!(
+                    "TRIM(COALESCE({identifier}, '')) <> '' AND CAST(REPLACE(TRIM(COALESCE({identifier}, '')), ',', '.') AS REAL) {operator} ?"
+                ));
+                values.push(Value::Real(number));
+            } else {
+                conditions.push(format!(
+                    "instr(exor_tr_lower(COALESCE({identifier}, '')), ?) > 0"
+                ));
+                values.push(Value::Text(crate::tr_lower(value)));
+            }
+        }
+    }
+
+    if filter.candidates_only {
+        conditions.push("TRIM(COALESCE(score, '')) <> ''".to_string());
+        conditions.push(
+            "EXISTS (SELECT 1 FROM odds_values candidate_odds WHERE candidate_odds.match_id = matches.id)".to_string()
+        );
     }
 
     let join_sql = if let Some(odds) = filter.odds.as_ref() {
