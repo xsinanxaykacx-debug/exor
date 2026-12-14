@@ -35,8 +35,8 @@ pub struct MatchFilter {
     pub odds: Option<OddsFilter>,
     /// Exact archive-column filters. Values support text contains and numeric operators.
     pub column_filters: Vec<(String, String)>,
-    /// Candidate mode requires a final score and at least one stored odds value.
-    pub candidates_only: bool,
+    /// Candidate market name from the source CSV header.
+    pub candidate_market: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -329,6 +329,36 @@ pub fn register_query_functions(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+fn add_column_value_filter(
+    conditions: &mut Vec<String>,
+    values: &mut Vec<Value>,
+    expression: &str,
+    value: &str,
+) {
+    let mut numeric_filter = None;
+    for operator in [">=", "<=", ">", "<", "="] {
+        if let Some(number_text) = value.strip_prefix(operator) {
+            if let Ok(number) = number_text.trim().replace(',', ".").parse::<f64>() {
+                if number.is_finite() {
+                    numeric_filter = Some((operator, number));
+                }
+                break;
+            }
+        }
+    }
+    if let Some((operator, number)) = numeric_filter {
+        conditions.push(format!(
+            "TRIM(COALESCE({expression}, '')) <> '' AND CAST(REPLACE(TRIM(COALESCE({expression}, '')), ',', '.') AS REAL) {operator} ?"
+        ));
+        values.push(Value::Real(number));
+    } else {
+        conditions.push(format!(
+            "instr(exor_tr_lower(COALESCE({expression}, '')), ?) > 0"
+        ));
+        values.push(Value::Text(crate::tr_lower(value)));
+    }
+}
+
 pub fn query_matches(
     conn: &Connection,
     filter: &MatchFilter,
@@ -442,52 +472,81 @@ pub fn query_matches(
     }
 
     if !filter.column_filters.is_empty() {
-        let mut available = std::collections::HashSet::new();
-        let mut columns = conn.prepare("SELECT name FROM pragma_table_info('matches')")?;
-        let rows = columns.query_map([], |row| row.get::<_, String>(0))?;
-        for row in rows { available.insert(row?); }
-
         for (column, raw_value) in &filter.column_filters {
-            if !available.contains(column) {
-                return Err(io::Error::new(
-                    io::ErrorKind::InvalidInput,
-                    format!("Bilinmeyen arşiv kolonu: {column}"),
-                ).into());
-            }
-            let identifier = format!("\"{}\"", column.replace('"', "\"\""));
             let value = raw_value.trim();
-            let mut numeric_filter = None;
-            for operator in [">=", "<=", ">", "<", "="] {
-                if let Some(number_text) = value.strip_prefix(operator) {
-                    if let Ok(number) = number_text.trim().replace(',', ".").parse::<f64>() {
-                        if !number.is_finite() {
-                            return Err(io::Error::new(io::ErrorKind::InvalidInput,
-                                "Sayısal filtre sonlu olmalıdır.").into());
-                        }
-                        numeric_filter = Some((operator, number));
-                        break;
-                    }
+            if value.is_empty() { continue; }
+
+            let metadata_column = match column.as_str() {
+                "Tarih" => Some("match_date"),
+                "Saat" => Some("match_time"),
+                "Lig/Sezon" => Some("league"),
+                "Ev Sahibi" => Some("home_team"),
+                "Deplasman" => Some("away_team"),
+                "Maç" => Some("match_name"),
+                "İY Skor" => Some("ht_score"),
+                "Skor" => Some("score"),
+                "Maç Durumu" => Some("match_status"),
+                "Maç ID" => Some("external_match_id"),
+                "İddaa Kodu" => Some("iddaa_code"),
+                "Kaynak URL" => Some("source_url"),
+                "Arşiv Sayfa Durumu" => Some("archive_status"),
+                _ => None,
+            };
+
+            let market_ordinal: Option<i64> = if metadata_column.is_none() {
+                conn.query_row(
+                    "SELECT ordinal FROM market_columns WHERE name = ?1",
+                    [column],
+                    |row| row.get(0),
+                ).ok()
+            } else { None };
+
+            if let Some(name) = metadata_column {
+                let identifier = format!("\"{name}\"");
+                if (column == "Skor" || column == "İY Skor")
+                    && value.chars().filter(|c| *c == '-' || *c == ':').count() == 1
+                    && value.chars().any(|c| c.is_ascii_digit())
+                {
+                    let normalized = crate::score_normalize(value);
+                    conditions.push(format!("exor_score_normalize(COALESCE({identifier}, '')) = ?"));
+                    values.push(Value::Text(normalized));
+                    continue;
                 }
-            }
-            if let Some((operator, number)) = numeric_filter {
-                conditions.push(format!(
-                    "TRIM(COALESCE({identifier}, '')) <> '' AND CAST(REPLACE(TRIM(COALESCE({identifier}, '')), ',', '.') AS REAL) {operator} ?"
-                ));
-                values.push(Value::Real(number));
+                add_column_value_filter(&mut conditions, &mut values, &identifier, value);
+            } else if let Some(ordinal) = market_ordinal {
+                if !(0..=999).contains(&ordinal) {
+                    return Err(io::Error::new(io::ErrorKind::InvalidInput,
+                        format!("Market kolonu desteklenen aralığın dışında: {column}")).into());
+                }
+                let market_col = format!("\"c{:03}\"", ordinal);
+                let expression = format!("(SELECT {market_col} FROM match_odds WHERE match_id = matches.id)");
+                add_column_value_filter(&mut conditions, &mut values, &expression, value);
             } else {
-                conditions.push(format!(
-                    "instr(exor_tr_lower(COALESCE({identifier}, '')), ?) > 0"
-                ));
-                values.push(Value::Text(crate::tr_lower(value)));
+                return Err(io::Error::new(io::ErrorKind::InvalidInput,
+                    format!("Arşiv kolonu Rust veritabanında bulunamadı: {column}")).into());
             }
         }
     }
 
-    if filter.candidates_only {
+    if let Some(market_name) = filter.candidate_market.as_deref() {
+        let ordinal: i64 = conn.query_row(
+            "SELECT ordinal FROM market_columns WHERE name = ?1",
+            [market_name],
+            |row| row.get(0),
+        ).map_err(|_| io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("Aday sorgusu için market kolonu bulunamadı: {market_name}"),
+        ))?;
+        if !(0..=999).contains(&ordinal) {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput,
+                "Aday market kolonu desteklenen aralığın dışında.").into());
+        }
+        let market_col = format!("\"c{:03}\"", ordinal);
+        conditions.push("TRIM(COALESCE(match_date, '')) <> ''".to_string());
         conditions.push("TRIM(COALESCE(score, '')) <> ''".to_string());
-        conditions.push(
-            "EXISTS (SELECT 1 FROM odds_values candidate_odds WHERE candidate_odds.match_id = matches.id)".to_string()
-        );
+        conditions.push(format!(
+            "TRIM(COALESCE((SELECT {market_col} FROM match_odds WHERE match_id = matches.id), '')) <> ''"
+        ));
     }
 
     let join_sql = if let Some(odds) = filter.odds.as_ref() {
@@ -609,6 +668,14 @@ mod tests {
                 external_match_id TEXT, iddaa_code TEXT, source_url TEXT,
                 archive_status TEXT
             );
+            CREATE TABLE market_columns (
+                ordinal INTEGER PRIMARY KEY, source_ordinal INTEGER NOT NULL, name TEXT NOT NULL
+            );
+            INSERT INTO market_columns VALUES (0, 13, 'MS1'), (1, 14, 'MSX');
+            CREATE TABLE match_odds (
+                match_id INTEGER PRIMARY KEY, c000 TEXT, c001 TEXT
+            );
+            INSERT INTO match_odds VALUES (1, '2.10', '3.20'), (2, '2.90', ''), (3, '3.50', '2.80');
             CREATE TABLE odds_values (
                 match_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, value REAL NOT NULL,
                 PRIMARY KEY (match_id, ordinal)
@@ -1336,8 +1403,9 @@ mod tests {
         let conn = test_connection();
         conn.execute("UPDATE matches SET score = '' WHERE id = 2", []).unwrap();
         conn.execute("DELETE FROM odds_values WHERE match_id = 3", []).unwrap();
+        conn.execute("UPDATE match_odds SET c000 = '' WHERE match_id = 3", []).unwrap();
         let filter = MatchFilter {
-            candidates_only: true,
+            candidate_market: Some("MS1".to_string()),
             ..Default::default()
         };
         let result = query_matches(
