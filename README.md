@@ -36,10 +36,10 @@ cd exor
 
 ### 2. EXOR ve Rust servislerini başlatın
 
-Windows'ta Python 3, Rust toolchain ve daha önce oluşturulmuş `dist\\exor-rust-import-candidate.db` dosyası bulunmalıdır:
+Windows'ta Python 3, Rust toolchain ve daha önce oluşturulmuş `dist\exor-rust-import-candidate.db` dosyası bulunmalıdır:
 
 ```powershell
-.\\start-exor.ps1
+.\start-exor.ps1
 ```
 
 Bu komut mevcut statik/proxy sunucusunu ve Rust API'yi kontrol eder; çalışmayan servisleri ayrı PowerShell pencerelerinde başlatır. Yalnızca eski web sunucusunu çalıştırmak için `python proxy.py` kullanılabilir.
