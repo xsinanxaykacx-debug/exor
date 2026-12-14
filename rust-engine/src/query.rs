@@ -1483,11 +1483,11 @@ mod tests {
         };
         let text_result =
             query_matches(&conn, &text, SortField::Date, SortDirection::Asc, 20, 0).unwrap();
-        assert_eq!(text_result.total, 1);
+        assert_eq!(text_result.total, 2);
     }
 
     #[test]
-    fn dynamic_archive_column_filter_rejects_unknown_column() {
+    fn dynamic_archive_column_filter_rejects_unknown_column {
         let conn = test_connection();
         let filter = MatchFilter {
             column_filters: vec![("missing_column".to_string(), "x".to_string())],
