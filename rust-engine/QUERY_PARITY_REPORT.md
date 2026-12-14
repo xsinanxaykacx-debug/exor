@@ -99,3 +99,38 @@ On the current implementation, GitHub Actions passed:
 This report validates the Rust API's typed filters and four sort keys listed above. It does not claim arbitrary-column filter/sort parity for every CSV column. Only the first 256 market ordinals are normalized and searchable by the odds filter.
 
 A previously imported schema-v4 candidate database remains readable, but it does not contain the new `EXOR_TR_V2` sort indexes. Re-import the source CSV with the updated importer to create a schema-v5 database and activate the optimized sort indexes.
+
+## Legacy JavaScript SQL inventory and Rust mapping review
+
+Reviewed against `dist/js/data/sqlite.js` and the current Rust importer/API.
+
+| Legacy JavaScript operation | Rust status after parity review |
+|---|---|
+| `queryArchiveSql(sql, params)` | Intentionally not exposed as arbitrary SQL over HTTP. Rust provides typed, parameterized query operations instead. Keep this low-level sql.js helper for local cache/maintenance paths. |
+| `getArchiveColumns()` / `PRAGMA table_info(archive)` | Partial. Rust exposes fixed metadata fields and source market names through `market_columns`; it does not retain every arbitrary non-market CSV column. |
+| `queryArchivePage()` | Partial. Rust has count + paginated match query, metadata/market filters and four sort keys. It does not yet support arbitrary projection or sorting on every source column. |
+| `buildArchiveWhere()` | Extended. Rust now supports exact source metadata headers, source market headers, text-contains and numeric comparisons, score-literal equality, and the legacy missing-odds rule. Unsupported/unretained source headers are rejected instead of silently ignored. |
+| `queryArchiveFilteredRows()` | Not fully equivalent. Rust does not yet provide an unbounded all-row projection of arbitrary selected source columns. |
+| `queryCandidates()` | Corrected to require the exact selected source market, non-empty date and non-empty full-time score. It returns the Rust match record shape, not the legacy arbitrary selected-column projection. |
+| `queryArchiveByFilters()` | Partial. Typed date/team/league/score filters exist, but the legacy 10,000-row cap and exact SQL LIKE semantics are not identical to the Rust API's page limit and normalized score behavior. |
+| `compareArchiveQuery()` | Kept as a JS-side audit oracle; it is not a production archive query and should be used in parity tests rather than exposed as a Rust endpoint. |
+| IndexedDB cache restore/invalidate | Intentionally remains browser-side. It is storage lifecycle code, not archive query execution. |
+
+### Additional Rust API behavior added in this review
+
+- `filter.<CSV header>=<value>`: filters supported source metadata headers and source market headers.
+- Numeric filter values accept `>=`, `<=`, `>`, `<`, `=` followed by a decimal number.
+- Score filters use normalized exact equality only for score-shaped values; other values use substring matching.
+- `candidate_market=<exact source market header>`: candidate query uses that market cell, and requires date + full-time score.
+- `missing_odds_only=1`: applies the same primary-market blank / value-at-or-below-one rule as the JS archive filter.
+- Dynamic SQL identifiers are derived only from fixed metadata mappings or a market ordinal read from `market_columns`; values remain bound parameters.
+
+### Explicit remaining parity gaps
+
+1. Preserve/filter/project every non-market CSV column not represented by the 13 canonical metadata fields.
+2. Arbitrary-column sorting with exact `Intl.Collator("tr-TR", { numeric: true, sensitivity: "base" })` equivalence.
+3. Return arbitrary selected source columns for `queryArchivePage`, `queryArchiveFilteredRows`, and `queryCandidates`.
+4. Full-archive old-JS-vs-Rust row-by-row result comparisons for representative and combined filter/sort scenarios.
+5. Browser adapter integration and UI regression testing. The legacy JS layer remains in place; no UI cutover was made.
+
+The import-integrity audit in this report verifies source ingestion and normalized odds values. It does **not** establish the five query/API parity items above.
