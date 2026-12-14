@@ -3,7 +3,7 @@ $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $database = Join-Path $root "dist\exor-rust-import-candidate.db"
 $rustScript = Join-Path $root "rust-engine\start-server.ps1"
-$proxyScript = Join-Path $root "proxy.py"
+$proxyScript = Join-Path $root "start-proxy.ps1"
 
 function Test-LocalPort([int]$Port) {
     try {
