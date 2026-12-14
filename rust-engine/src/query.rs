@@ -331,6 +331,18 @@ pub fn register_query_functions(conn: &Connection) -> rusqlite::Result<()> {
     Ok(())
 }
 
+fn is_score_literal(value: &str) -> bool {
+    let normalized = value.trim();
+    let separator = if normalized.contains('-') { '-' } else if normalized.contains(':') { ':' } else { return false };
+    let Some((home, away)) = normalized.split_once(separator) else { return false };
+    !home.trim().is_empty()
+        && !away.trim().is_empty()
+        && home.trim().len() <= 2
+        && away.trim().len() <= 2
+        && home.trim().bytes().all(|byte| byte.is_ascii_digit())
+        && away.trim().bytes().all(|byte| byte.is_ascii_digit())
+}
+
 fn add_column_value_filter(
     conditions: &mut Vec<String>,
     values: &mut Vec<Value>,
@@ -505,10 +517,7 @@ pub fn query_matches(
 
             if let Some(name) = metadata_column {
                 let identifier = format!("\"{name}\"");
-                if (column == "Skor" || column == "İY Skor")
-                    && value.chars().filter(|c| *c == '-' || *c == ':').count() == 1
-                    && value.chars().any(|c| c.is_ascii_digit())
-                {
+                if (column == "Skor" || column == "İY Skor") && is_score_literal(value) {
                     let normalized = crate::score_normalize(value);
                     conditions.push(format!("exor_score_normalize(COALESCE({identifier}, '')) = ?"));
                     values.push(Value::Text(normalized));
@@ -1424,6 +1433,29 @@ mod tests {
         ).unwrap();
         assert_eq!(result.total, 1);
         assert_eq!(result.matches[0].id, 2);
+    }
+
+    #[test]
+    fn score_column_uses_exact_normalized_match_only_for_score_literals() {
+        let conn = test_connection();
+        let exact = MatchFilter {
+            column_filters: vec![("Skor".to_string(), "2-0".to_string())],
+            ..Default::default()
+        };
+        let exact_result = query_matches(
+            &conn, &exact, SortField::Date, SortDirection::Asc, 20, 0
+        ).unwrap();
+        assert_eq!(exact_result.total, 1);
+        assert_eq!(exact_result.matches[0].id, 1);
+
+        let text = MatchFilter {
+            column_filters: vec![("Skor".to_string(), "2".to_string())],
+            ..Default::default()
+        };
+        let text_result = query_matches(
+            &conn, &text, SortField::Date, SortDirection::Asc, 20, 0
+        ).unwrap();
+        assert_eq!(text_result.total, 1);
     }
 
     #[test]
