@@ -909,6 +909,19 @@ mod tests {
     }
 
     #[test]
+    fn query_parameter_builder_exposes_archive_candidate_and_missing_odds_filters() {
+        let parameters = HashMap::from([
+            ("filter.Lig/Sezon".to_string(), "Türkiye".to_string()),
+            ("candidate_market".to_string(), "Maç Sonucu | 1".to_string()),
+            ("missing_odds_only".to_string(), "true".to_string()),
+        ]);
+        let (filter, _, _, _, _) = parse_match_query(&parameters).unwrap();
+        assert_eq!(filter.column_filters, vec![("Lig/Sezon".to_string(), "Türkiye".to_string())]);
+        assert_eq!(filter.candidate_market.as_deref(), Some("Maç Sonucu | 1"));
+        assert!(filter.missing_odds_only);
+    }
+
+    #[test]
     fn json_encoder_escapes_control_characters_and_quotes() {
         assert_eq!(json_string("A\"B\\C\nD"), "\"A\\\"B\\\\C\\nD\"");
     }
