@@ -202,7 +202,7 @@ The importer, normalizer, query library, test suite, full-archive audit, and CI 
 
 ## Use the Rust query panel in EXOR
 
-The Rust query panel is an optional, read-only view over the candidate SQLite database. It does not replace the legacy CSV archive, change the analysis pipeline, or write to the database.
+The Rust query panel is an integrated, read-only archive query view over the candidate SQLite database. It supports date, league, team, score, half-time score, selected-market odds bounds, sorting, and 50-row pagination. It does not replace the legacy 394-column CSV table or change the EXOR matching/analysis pipeline; those paths remain on the existing JavaScript/SQLite implementation until full query parity is demonstrated. It never writes to the candidate database.
 
 1. Import and normalize the archive into the candidate database using the commands above.
 2. From the repository root, start the API:
@@ -217,8 +217,8 @@ The default database is `dist\exor-rust-import-candidate.db`; the API binds only
 .\rust-engine\start-server.ps1 -DatabasePath .\dist\another-candidate.db
 ```
 
-3. Start the existing EXOR static server at `http://localhost:8000` or `http://127.0.0.1:8000`.
-4. Open `oran.html` and select **Rust motoru ile arşiv sorgula** in the historical archive section.
+3. Alternatively, start both services from the repository root with `.\start-exor.ps1`. It reuses listeners already bound to ports 8000 and 8001 and opens new PowerShell windows only for missing services.
+4. Open `http://localhost:8000/oran.html`. The **RUST MOTORU · ARŞİV SORGUSU** panel is embedded directly in the archive section and connects to `http://127.0.0.1:8001` automatically.
 
 The panel supports date range, Turkish-aware partial league/home-team/away-team filters, normalized full-time and half-time score filters, searchable market selection (the first 256 normalized markets), odds bounds, sorting, and 50-row pagination. Match-page odds are returned in one paged API request rather than one HTTP request per match.
 
