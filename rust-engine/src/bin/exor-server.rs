@@ -156,6 +156,8 @@ fn parse_match_query(
             .filter_map(|(key, value)| key.strip_prefix("filter.").map(|column| (column.to_string(), value.clone())))
             .collect(),
         candidate_market: parameters.get("candidate_market").cloned(),
+        missing_odds_only: parameters.get("missing_odds_only")
+            .is_some_and(|value| value == "1" || value.eq_ignore_ascii_case("true")),
     };
 
     let has_odds_parameter = ["odds_ordinal", "odds_min", "odds_max"]
