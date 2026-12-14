@@ -5,6 +5,7 @@ on:
     branches: [main, 'ci/**', 'test/**']
     paths:
       - 'rust-engine/**'
+      - 'tests/fixtures/**'
       - '.github/workflows/rust.yml'
   pull_request:
     branches: [main]
