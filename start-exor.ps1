@@ -1,7 +1,17 @@
+param(
+    [string]$DatabasePath
+)
+
 $ErrorActionPreference = "Stop"
 
 $root = $PSScriptRoot
-$database = Join-Path $root "dist\exor-rust-import-candidate.db"
+if ([string]::IsNullOrWhiteSpace($DatabasePath)) {
+    $DatabasePath = Join-Path $root "dist\exor-rust-import-candidate.db"
+}
+elseif (-not [System.IO.Path]::IsPathRooted($DatabasePath)) {
+    $DatabasePath = Join-Path $root $DatabasePath
+}
+$database = [System.IO.Path]::GetFullPath($DatabasePath)
 $rustScript = Join-Path $root "rust-engine\start-server.ps1"
 $proxyScript = Join-Path $root "start-proxy.ps1"
 
@@ -18,7 +28,7 @@ function Test-LocalPort([int]$Port) {
 
 if (-not (Test-Path -LiteralPath $database -PathType Leaf)) {
     throw ("Rust aday veritabanı bulunamadı: " + $database + [Environment]::NewLine +
-        "Önce Rust içe aktarma ve normalizasyon adımlarını tamamlayın. Kaynak CSV otomatik değiştirilmez.")
+        "Önce Rust içe aktarma ve normalizasyon adımlarını tamamlayın veya mevcut DB yolunu -DatabasePath ile verin. Kaynak CSV otomatik değiştirilmez.")
 }
 if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
     throw "Python bulunamadı. Mevcut EXOR proxy sunucusu için Python 3 gereklidir."
@@ -41,7 +51,7 @@ if (Test-LocalPort 8001) {
     Write-Host "Rust API zaten çalışıyor: http://127.0.0.1:8001" -ForegroundColor Green
 }
 else {
-    Start-Process -FilePath "powershell.exe" -ArgumentList "-NoExit -ExecutionPolicy Bypass -File `"$rustScript`""
+    Start-Process -FilePath "powershell.exe" -ArgumentList "-NoExit -ExecutionPolicy Bypass -File `"$rustScript`" -DatabasePath `"$database`""
     Write-Host "Rust API yeni pencerede başlatıldı." -ForegroundColor Green
 }
 
