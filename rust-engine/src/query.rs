@@ -1454,8 +1454,8 @@ mod tests {
         let conn = test_connection();
         let filter = MatchFilter {
             column_filters: vec![
-                ("league".to_string(), "Lig A".to_string()),
-                ("id".to_string(), ">= 2".to_string()),
+                ("Lig/Sezon".to_string(), "Lig A".to_string()),
+                ("MS1".to_string(), ">= 2.5".to_string()),
             ],
             ..Default::default()
         };
