@@ -30,19 +30,19 @@ EXOR; CSV biçimindeki futbol maç arşivini yükler, maç ve oran kriterlerine 
 ### 1. Depoyu alın
 
 ```powershell
-git clone https://github.com/xsinanxaykacx-debug/firo.git
-cd firo
+git clone https://github.com/xsinanxaykacx-debug/exor.git
+cd exor
 ```
 
-### 2. Yerel sunucuyu başlatın
+### 2. EXOR ve Rust servislerini başlatın
 
-Windows'ta Python 3 kurulu olmalıdır:
+Windows'ta Python 3, Rust toolchain ve daha önce oluşturulmuş `dist\\exor-rust-import-candidate.db` dosyası bulunmalıdır:
 
 ```powershell
-python proxy.py
+.\\start-exor.ps1
 ```
 
-Alternatif olarak dağıtım klasöründeki `dist/firo-proxy.exe` dosyasını çalıştırabilirsiniz.
+Bu komut mevcut statik/proxy sunucusunu ve Rust API'yi kontrol eder; çalışmayan servisleri ayrı PowerShell pencerelerinde başlatır. Yalnızca eski web sunucusunu çalıştırmak için `python proxy.py` kullanılabilir.
 
 ### 3. Uygulamayı açın
 
