@@ -25,6 +25,8 @@
     width:100%;min-width:0;height:35px;padding:6px 8px;border:1px solid var(--border);
     border-radius:7px;background:var(--surface);color:var(--text);font:inherit;font-size:11px;
   }
+  .rust-archive-odds-range {display:flex;gap:5px;min-width:0}
+  .rust-archive-odds-range input {width:50%;min-width:0}
   .rust-archive-actions {display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:4px 0 12px}
   .rust-archive-results {overflow:auto;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
   #rustArchiveTable {width:100%;min-width:720px;border-collapse:collapse;font-size:11px}
@@ -35,6 +37,7 @@
   #rustArchiveTable .rust-archive-match {font-weight:700}
   .rust-archive-pager {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:10px}
   .rust-archive-pager-info {font-size:11px;color:var(--muted)}
+  .rust-archive-page-controls {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .rust-archive-foot {display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:10px}
   @media(max-width:800px){.rust-archive-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media(max-width:460px){.rust-archive-filters{grid-template-columns:1fr}}
