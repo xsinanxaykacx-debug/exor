@@ -921,7 +921,10 @@ mod tests {
             ("missing_odds_only".to_string(), "true".to_string()),
         ]);
         let (filter, _, _, _, _) = parse_match_query(&parameters).unwrap();
-        assert_eq!(filter.column_filters, vec![("Lig/Sezon".to_string(), "Türkiye".to_string())]);
+        assert_eq!(
+            filter.column_filters,
+            vec![("Lig/Sezon".to_string(), "Türkiye".to_string())]
+        );
         assert_eq!(filter.candidate_market.as_deref(), Some("Maç Sonucu | 1"));
         assert!(filter.missing_odds_only);
     }
