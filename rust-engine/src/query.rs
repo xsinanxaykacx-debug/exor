@@ -1301,4 +1301,50 @@ mod tests {
         assert_eq!(result.total, 1);
         assert_eq!(result.matches[0].id, 1);
     }
+
+    #[test]
+    fn dynamic_archive_column_filter_supports_text_and_numeric_comparison() {
+        let conn = test_connection();
+        let filter = MatchFilter {
+            column_filters: vec![
+                ("league".to_string(), "Lig A".to_string()),
+                ("id".to_string(), ">= 2".to_string()),
+            ],
+            ..Default::default()
+        };
+        let result = query_matches(
+            &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
+        ).unwrap();
+        assert_eq!(result.total, 1);
+        assert_eq!(result.matches[0].id, 2);
+    }
+
+    #[test]
+    fn dynamic_archive_column_filter_rejects_unknown_column() {
+        let conn = test_connection();
+        let filter = MatchFilter {
+            column_filters: vec![("missing_column".to_string(), "x".to_string())],
+            ..Default::default()
+        };
+        assert!(query_matches(
+            &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
+        ).is_err());
+    }
+
+    #[test]
+    fn candidate_query_requires_score_and_at_least_one_odds_value() {
+        let conn = test_connection();
+        conn.execute("UPDATE matches SET score = '' WHERE id = 2", []).unwrap();
+        conn.execute("DELETE FROM odds_values WHERE match_id = 3", []).unwrap();
+        let filter = MatchFilter {
+            candidates_only: true,
+            ..Default::default()
+        };
+        let result = query_matches(
+            &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
+        ).unwrap();
+        assert_eq!(result.total, 1);
+        assert_eq!(result.matches[0].id, 1);
+    }
+
 }
