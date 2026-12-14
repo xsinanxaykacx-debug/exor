@@ -1487,7 +1487,7 @@ mod tests {
     }
 
     #[test]
-    fn dynamic_archive_column_filter_rejects_unknown_column {
+    fn dynamic_archive_column_filter_rejects_unknown_column() {
         let conn = test_connection();
         let filter = MatchFilter {
             column_filters: vec![("missing_column".to_string(), "x".to_string())],
