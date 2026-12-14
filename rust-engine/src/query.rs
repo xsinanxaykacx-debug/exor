@@ -714,7 +714,7 @@ mod tests {
             );
             INSERT INTO match_odds VALUES
                 (1, '2.10', '3.20', '2.10', '3.20', '3.50'),
-                (2, '2.90', '', '2.90', '', '3.10'),
+                (2, '2.90', '', '2.90', '2.80', '3.10'),
                 (3, '3.50', '2.80', '1.00', '2.80', '3.10');
             CREATE TABLE odds_values (
                 match_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, value REAL NOT NULL,
