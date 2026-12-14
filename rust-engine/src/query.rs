@@ -37,6 +37,8 @@ pub struct MatchFilter {
     pub column_filters: Vec<(String, String)>,
     /// Candidate market name from the source CSV header.
     pub candidate_market: Option<String>,
+    /// Legacy missing-odds rule: any available primary-market cell is blank or <= 1.
+    pub missing_odds_only: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -528,6 +530,38 @@ pub fn query_matches(
         }
     }
 
+    if filter.missing_odds_only {
+        let missing_groups: [&[&str]; 3] = [
+            &["Maç Sonucu | 1", "Maç Sonucu | X", "Maç Sonucu | 2"],
+            &["2,5 Alt/Üst | Alt", "2,5 Alt/Üst | Üst"],
+            &["Karşılıklı Gol | Var", "Karşılıklı Gol | Yok"],
+        ];
+        let mut checks = Vec::new();
+        for group in missing_groups {
+            for market_name in group {
+                let ordinal: Option<i64> = conn.query_row(
+                    "SELECT ordinal FROM market_columns WHERE name = ?1",
+                    [market_name],
+                    |row| row.get(0),
+                ).ok();
+                if let Some(ordinal) = ordinal {
+                    if (0..=999).contains(&ordinal) {
+                        let market_col = format!("\"c{:03}\"", ordinal);
+                        let expression = format!(
+                            "TRIM(COALESCE((SELECT {market_col} FROM match_odds WHERE match_id = matches.id), ''))"
+                        );
+                        checks.push(format!(
+                            "({expression} = '' OR CAST(REPLACE({expression}, ',', '.') AS REAL) <= 1)"
+                        ));
+                    }
+                }
+            }
+        }
+        if !checks.is_empty() {
+            conditions.push(format!("({})", checks.join(" OR ")));
+        }
+    }
+
     if let Some(market_name) = filter.candidate_market.as_deref() {
         let ordinal: i64 = conn.query_row(
             "SELECT ordinal FROM market_columns WHERE name = ?1",
@@ -671,11 +705,17 @@ mod tests {
             CREATE TABLE market_columns (
                 ordinal INTEGER PRIMARY KEY, source_ordinal INTEGER NOT NULL, name TEXT NOT NULL
             );
-            INSERT INTO market_columns VALUES (0, 13, 'MS1'), (1, 14, 'MSX');
+            INSERT INTO market_columns VALUES
+                (0, 13, 'MS1'), (1, 14, 'MSX'),
+                (2, 15, 'Maç Sonucu | 1'), (3, 16, 'Maç Sonucu | X'),
+                (4, 17, 'Maç Sonucu | 2');
             CREATE TABLE match_odds (
-                match_id INTEGER PRIMARY KEY, c000 TEXT, c001 TEXT
+                match_id INTEGER PRIMARY KEY, c000 TEXT, c001 TEXT, c002 TEXT, c003 TEXT, c004 TEXT
             );
-            INSERT INTO match_odds VALUES (1, '2.10', '3.20'), (2, '2.90', ''), (3, '3.50', '2.80');
+            INSERT INTO match_odds VALUES
+                (1, '2.10', '3.20', '2.10', '3.20', '3.50'),
+                (2, '2.90', '', '2.90', '', '3.10'),
+                (3, '3.50', '2.80', '1.00', '2.80', '3.10');
             CREATE TABLE odds_values (
                 match_id INTEGER NOT NULL, ordinal INTEGER NOT NULL, value REAL NOT NULL,
                 PRIMARY KEY (match_id, ordinal)
@@ -1396,6 +1436,20 @@ mod tests {
         assert!(query_matches(
             &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
         ).is_err());
+    }
+
+    #[test]
+    fn missing_odds_filter_matches_any_available_primary_market_at_or_below_one() {
+        let conn = test_connection();
+        let filter = MatchFilter {
+            missing_odds_only: true,
+            ..Default::default()
+        };
+        let result = query_matches(
+            &conn, &filter, SortField::Date, SortDirection::Asc, 20, 0
+        ).unwrap();
+        assert_eq!(result.total, 1);
+        assert_eq!(result.matches[0].id, 3);
     }
 
     #[test]
