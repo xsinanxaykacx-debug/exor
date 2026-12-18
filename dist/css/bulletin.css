@@ -597,3 +597,18 @@
   .bulletin-match .compare-match-button { grid-area: compare; justify-self: end; width: 90px; }
   .bulletin-no-odds { grid-column: 1 / -1; grid-row: 2; }
 }
+
+/* EXOR: improve bulk Excel export button contrast */
+.bulk-export-btn {
+  min-height: 34px;
+  padding: 0 14px;
+  color: #FFFFFF !important;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+body.dark-mode .bulk-export-btn {
+  color: #052016 !important;
+}
