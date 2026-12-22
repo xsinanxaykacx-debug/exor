@@ -213,10 +213,6 @@ const BULLETIN_COMBO_MARKETS = [
   ["KGVar","KG Var"],["KGYok","KG Yok"],["A05Alt","0,5 Alt"],["A05Ust","0,5 Üst"],
   ["A15Alt","1,5 Alt"],["A15Ust","1,5 Üst"],["A25Alt","2,5 Alt"],["A25Ust","2,5 Üst"],
   ["A35Alt","3,5 Alt"],["A35Ust","3,5 Üst"],
-  ["MKT_2_7_15_1vealt","MS + 1,5 · 1 ve Alt"],["MKT_2_7_15_0vealt","MS + 1,5 · X ve Alt"],["MKT_2_7_15_2vealt","MS + 1,5 · 2 ve Alt"],
-  ["MKT_2_7_15_1veust","MS + 1,5 · 1 ve Üst"],["MKT_2_7_15_0veust","MS + 1,5 · X ve Üst"],["MKT_2_7_15_2veust","MS + 1,5 · 2 ve Üst"],
-  ["MKT_2_7_35_1vealt","MS + 3,5 · 1 ve Alt"],["MKT_2_7_35_0vealt","MS + 3,5 · X ve Alt"],["MKT_2_7_35_2vealt","MS + 3,5 · 2 ve Alt"],
-  ["MKT_2_7_35_1veust","MS + 3,5 · 1 ve Üst"],["MKT_2_7_35_0veust","MS + 3,5 · X ve Üst"],["MKT_2_7_35_2veust","MS + 3,5 · 2 ve Üst"],
   ["TGA01","0-1 Gol"],["TGA23","2-3 Gol"],["TGA45","4-5 Gol"],["TGA6","6+ Gol"]
 ];
 function bulletinComboToken(value) {
