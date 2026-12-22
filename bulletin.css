@@ -935,3 +935,86 @@ button[id*="Benchmark"] {
 .bulletin-combo-result-actions{display:flex;gap:6px}
 .bulletin-combo-empty{padding:12px;color:var(--muted);font-size:11px}
 @media(max-width:760px){.bulletin-combo-head{align-items:flex-start}.bulletin-combo-result{align-items:flex-start}.bulletin-combo-result-actions{width:100%}.bulletin-combo-live{width:100%;margin-left:0}}
+
+
+/* Bülten maç detayları: tıklanınca kaynaktaki tüm market/oran seçenekleri */
+#bulletinList .bulletin-teams-expand {
+  cursor: pointer;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  padding: 2px 4px;
+  border-radius: 4px;
+  min-width: 0;
+}
+#bulletinList .bulletin-teams-expand:hover,
+#bulletinList .bulletin-teams-expand:focus-visible {
+  color: var(--primary);
+  outline: 1px solid var(--border-strong);
+  outline-offset: 1px;
+}
+.bulletin-match-markets {
+  padding: 12px;
+  margin: 0 0 8px;
+  border: 1px solid var(--border);
+  border-top: 0;
+  border-radius: 0 0 8px 8px;
+  background: var(--surface-2);
+}
+.bulletin-match-markets[hidden] { display: none !important; }
+.bulletin-match-markets-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: var(--text);
+  font-size: 12px;
+}
+.bulletin-match-markets-heading span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 500;
+}
+.bulletin-match-markets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+}
+.bulletin-market-card {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  overflow: hidden;
+}
+.bulletin-market-card h4 {
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 700;
+}
+.bulletin-market-outcomes { display: grid; }
+.bulletin-market-outcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.bulletin-market-outcome + .bulletin-market-outcome { border-top: 1px solid var(--border); }
+.bulletin-market-outcome strong {
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.bulletin-match-markets-empty { margin: 0; color: var(--muted); font-size: 11px; }
+@media (max-width: 700px) {
+  .bulletin-match-markets { padding: 9px; }
+  .bulletin-match-markets-grid { grid-template-columns: minmax(0, 1fr); }
+}
