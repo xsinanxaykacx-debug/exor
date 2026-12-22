@@ -1,4 +1,4 @@
-import { MARKET_CATALOG_NAMES } from "./market-catalog.js?v=20261223-official-combo-25";
+import { MARKET_CATALOG_NAMES } from "./market-catalog.js?v=20261223-ms15-ms25";
 const API = "/iddaa-api?path=";
 const BASE = "/sportsbook";
 const cache = new Map();
@@ -167,9 +167,9 @@ export function normalizeMarkets(markets) {
     for (const outcome of Array.isArray(market.o) ? market.o : []) {
       const name = String(outcome.n || "").trim();
       const normalizedName = name.replace(/\uFFFD/g, "\u00dc");
-      // Resmî bülten eşleştirmesinde futbol için 2/7 kombosu yalnızca 2,5 çizgisinde listeleniyor.
-      // API başka çizgiler gönderirse bunları var olmayan MS + 1,5 / MS + 3,5 marketleri gibi kaydetme.
-      if (t === 2 && st === 7 && Number(line.replace(",", ".")) !== 2.5) continue;
+      // Futbol MS + Alt/Üst kombosu için yalnızca 1,5 ve 2,5 çizgilerini kabul et.
+      // 3,5 ve diğer çizgiler bu market ailesine dahil edilmez.
+      if (t === 2 && st === 7 && ![1.5, 2.5].includes(Number(line.replace(",", ".")))) continue;
       const marketLabel = getMarketDisplayName(market);
       if (marketLabel) put(getMarketOddsKey(market, outcome), outcome.odd);
       if ((t === 1 && st === 1) || (t === 4 && st === 4)) {
