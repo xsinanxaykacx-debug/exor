@@ -209,10 +209,42 @@ export function mackolikSaatNormalize(value) {
 }
 
 const BULLETIN_COMBO_MARKETS = [
-  ["MS1","MS 1"],["MSX","MS X"],["MS2","MS 2"],["KGVar","KG Var"],["KGYok","KG Yok"],
-  ["A05Alt","0,5 Alt"],["A05Ust","0,5 Üst"],["A15Alt","1,5 Alt"],["A15Ust","1,5 Üst"],
-  ["A25Alt","2,5 Alt"],["A25Ust","2,5 Üst"],["A35Alt","3,5 Alt"],["A35Ust","3,5 Üst"]
+  ["MS1","MS 1"],["MSX","MS X"],["MS2","MS 2"],["IY1","İY 1"],["IYX","İY X"],["IY2","İY 2"],
+  ["KGVar","KG Var"],["KGYok","KG Yok"],["A05Alt","0,5 Alt"],["A05Ust","0,5 Üst"],
+  ["A15Alt","1,5 Alt"],["A15Ust","1,5 Üst"],["A25Alt","2,5 Alt"],["A25Ust","2,5 Üst"],
+  ["A35Alt","3,5 Alt"],["A35Ust","3,5 Üst"],["TGA01","0-1 Gol"],["TGA23","2-3 Gol"],
+  ["TGA45","4-5 Gol"],["TGA6","6+ Gol"]
 ];
+function bulletinComboToken(value) {
+  return String(value || "").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]/g,"");
+}
+function bulletinComboMarketOptions() {
+  const options = new Map(BULLETIN_COMBO_MARKETS);
+  for (const match of Array.isArray(MACKOLIK_BULTEN_MACLARI) ? MACKOLIK_BULTEN_MACLARI : []) {
+    const odds = match?.odds && typeof match.odds === "object" ? match.odds : {};
+    const rawMarkets = Array.isArray(match?.markets) ? match.markets : [];
+    for (const market of rawMarkets) {
+      const title = String(market.marketName || market.mn || market.name || market.n || market.label || "").trim();
+      if (!title) continue;
+      const line = String(market.sov ?? "").replace(/\\.0$/,"").trim();
+      for (const outcome of Array.isArray(market.o) ? market.o : []) {
+        const name = String(outcome.n || "").trim();
+        const key = "MKT_" + bulletinComboToken(title) + "_" + bulletinComboToken(line) + "_" + bulletinComboToken(name);
+        if (odds[key]) options.set(key, title + (line ? " · " + line : "") + (name ? " · " + name : ""));
+      }
+    }
+    for (const key of Object.keys(odds)) {
+      if (!key.startsWith("MKT_") || options.has(key)) continue;
+      const parts = key.slice(4).split("_");
+      const pretty = value => value.replace(/([a-z])([0-9])/gi,"$1 $2").replace(/([0-9])([a-z])/gi,"$1 $2").replace(/([a-z])([A-Z])/g,"$1 $2");
+      options.set(key, parts.map(pretty).filter(Boolean).join(" · "));
+    }
+  }
+  return [...options.entries()];
+}
+function bulletinComboMarketLabel(key) {
+  return bulletinComboMarketOptions().find(([value]) => value === key)?.[1] || key;
+}
 let bulletinComboConditionId = 0;
 let bulletinComboBound = false;
 function bulletinComboNumber(value) {
@@ -240,7 +272,7 @@ function bulletinComboCreateCondition() {
   row.dataset.conditionId = String(++bulletinComboConditionId);
   const market = document.createElement("select");
   market.dataset.comboMarket = "1"; market.setAttribute("aria-label","Market");
-  for (const [key,label] of BULLETIN_COMBO_MARKETS) {
+  for (const [key,label] of bulletinComboMarketOptions()) {
     const option=document.createElement("option"); option.value=key; option.textContent=label; market.appendChild(option);
   }
   const oddsLabel=document.createElement("label"); oddsLabel.textContent="Hedef oran";
@@ -263,7 +295,7 @@ function bulletinComboResultRow(match, conditions) {
   const meta=document.createElement("span"); meta.textContent=[match.date,match.time,match.live?"Canlı":""].filter(Boolean).join(" · ");
   info.append(league,teams,meta);
   const odds=document.createElement("div"); odds.className="bulletin-combo-result-odds";
-  for(const condition of conditions){const item=document.createElement("span");const label=BULLETIN_COMBO_MARKETS.find(([key])=>key===condition.market)?.[1]||condition.market;item.textContent=label+" "+(match.odds?.[condition.market]||"—");odds.appendChild(item);}
+  for(const condition of conditions){const item=document.createElement("span");const label=bulletinComboMarketLabel(condition.market);item.textContent=label+" "+(match.odds?.[condition.market]||"—");odds.appendChild(item);}
   const actions=document.createElement("div");actions.className="bulletin-combo-result-actions";
   const analyze=document.createElement("button");analyze.type="button";analyze.className="btn-primary btn-sm";analyze.textContent="Tekli Analiz";analyze.addEventListener("click",()=>mackolikBultenMaciniSec(match,analyze));
   const compare=document.createElement("button");compare.type="button";compare.className="btn-secondary btn-sm";compare.textContent="Arşivde Ara";compare.addEventListener("click",()=>void applyBulletinMatchOdds(match));
@@ -275,8 +307,15 @@ export function renderBulletinCombinationSearch() {
   const mode=document.getElementById("bulletinComboMode")?.value||"same";
   const logic=document.getElementById("bulletinComboLogic")?.value||"AND";
   const logicWrap=document.getElementById("bulletinComboLogicWrap");if(logicWrap)logicWrap.hidden=mode!=="same";
-  const conditions=bulletinComboConditions();
   const matches=Array.isArray(MACKOLIK_BULTEN_MACLARI)?MACKOLIK_BULTEN_MACLARI:[];
+  const marketOptions=bulletinComboMarketOptions();
+  for (const select of document.querySelectorAll("#bulletinComboConditions [data-combo-market]")) {
+    const selected=select.value;
+    select.replaceChildren();
+    for (const [key,label] of marketOptions) { const option=document.createElement("option"); option.value=key; option.textContent=label; select.appendChild(option); }
+    if (marketOptions.some(([key])=>key===selected)) select.value=selected;
+  }
+  const conditions=bulletinComboConditions();
   if(count)count.textContent=matches.length.toLocaleString("tr-TR")+" maç taranıyor";
   results.replaceChildren();
   if(!conditions.length){const empty=document.createElement("div");empty.className="bulletin-combo-empty";empty.textContent="En az bir hedef oran gir. Tam eşleşme varsayılandır.";results.appendChild(empty);return;}
@@ -288,7 +327,7 @@ export function renderBulletinCombinationSearch() {
   for(const groupData of groups){
     const group=document.createElement("section");group.className="bulletin-combo-result-group";
     const heading=document.createElement("div");heading.className="bulletin-combo-result-heading";
-    const description=groupData.conditions.map(c=>{const label=BULLETIN_COMBO_MARKETS.find(([key])=>key===c.market)?.[1]||c.market;return label+" = "+c.odds.toFixed(2).replace(".",",")+(c.tolerance?" ±"+c.tolerance.toFixed(2).replace(".",","):" tam");}).join(mode==="same"?(logic==="AND"?" + ":" / "):"");
+    const description=groupData.conditions.map(c=>{const label=bulletinComboMarketLabel(c.market);return label+" = "+c.odds.toFixed(2).replace(".",",")+(c.tolerance?" ±"+c.tolerance.toFixed(2).replace(".",","):" tam");}).join(mode==="same"?(logic==="AND"?" + ":" / "):"");
     heading.textContent=(mode==="separate"?"Koşul: ":"Kombinasyon: ")+description+" · "+groupData.matches.length+" maç";group.appendChild(heading);
     if(!groupData.matches.length){const empty=document.createElement("div");empty.className="bulletin-combo-empty";empty.textContent="Bu koşulla eşleşen maç bulunamadı.";group.appendChild(empty);}
     else{const fragment=document.createDocumentFragment();for(const match of groupData.matches.slice(0,100))fragment.appendChild(bulletinComboResultRow(match,groupData.conditions));group.appendChild(fragment);if(groupData.matches.length>100){const more=document.createElement("div");more.className="bulletin-combo-empty";more.textContent="İlk 100 maç gösteriliyor. Toplam eşleşme: "+groupData.matches.length.toLocaleString("tr-TR");group.appendChild(more);}}
@@ -529,9 +568,24 @@ function buildBulletinMatchRow(match) {
   }
 
   const teams = document.createElement("div");
-  teams.className = "bulletin-teams";
+  teams.className = "bulletin-teams bulletin-teams-expand";
   teams.textContent = match.home + " - " + match.away;
-  teams.title = teams.textContent;
+  teams.title = "Tüm maç oranlarını göster";
+  teams.setAttribute("role", "button");
+  teams.setAttribute("tabindex", "0");
+  teams.setAttribute("aria-expanded", "false");
+  teams.setAttribute("aria-label", teams.textContent + " · Tüm oranları göster");
+  const marketDetails = buildBulletinMatchMarkets(match);
+  const toggleMarketDetails = () => {
+    const opening = marketDetails.hidden;
+    marketDetails.hidden = !opening;
+    teams.setAttribute("aria-expanded", String(opening));
+    teams.title = opening ? "Maç oranlarını gizle" : "Tüm maç oranlarını göster";
+  };
+  teams.addEventListener("click", toggleMarketDetails);
+  teams.addEventListener("keydown", event => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); toggleMarketDetails(); }
+  });
 
   const matchOdds = match.odds && typeof match.odds === "object" ? match.odds : {};
   const hasOdds = [matchOdds.MS1, matchOdds.MSX, matchOdds.MS2].some(Boolean);
@@ -589,7 +643,74 @@ function buildBulletinMatchRow(match) {
   selectWrap.className = "bulletin-select-wrap";
   selectWrap.append(select, compare, pick);
   row.append(meta, teams, odds, selectWrap);
+  row.after(marketDetails);
   return row;
+}
+
+function buildBulletinMatchMarkets(match) {
+  const panel = document.createElement("section");
+  panel.className = "bulletin-match-markets";
+  panel.hidden = true;
+  panel.setAttribute("aria-label", match.home + " - " + match.away + " tüm oranları");
+  const heading = document.createElement("div");
+  heading.className = "bulletin-match-markets-heading";
+  const title = document.createElement("strong");
+  title.textContent = "Tüm maç oranları";
+  const source = document.createElement("span");
+  source.textContent = "İddaa.com · " + (Array.isArray(match.markets) ? match.markets.length : 0) + " market";
+  heading.append(title, source);
+  panel.appendChild(heading);
+
+  const rawMarkets = Array.isArray(match.markets) ? match.markets : [];
+  const groups = [];
+  for (const market of rawMarkets) {
+    const marketTitle = String(market.marketName || market.mn || market.name || market.n || market.label || ("Market " + (market.t ?? "?") + "/" + (market.st ?? "?"))).trim();
+    const line = String(market.sov ?? "").replace(/\\.0$/,"").trim();
+    const outcomes = (Array.isArray(market.o) ? market.o : []).map(outcome => {
+      const value = Number(String(outcome.odd ?? "").replace(",", "."));
+      return { name: String(outcome.n || "Seçenek").trim(), odd: Number.isFinite(value) && value > 1 ? value.toFixed(2) : "" };
+    }).filter(outcome => outcome.odd);
+    if (outcomes.length) groups.push({ title: marketTitle + (line ? " · " + line : ""), outcomes });
+  }
+
+  if (!groups.length) {
+    const odds = match.odds && typeof match.odds === "object" ? match.odds : {};
+    for (const [key, value] of Object.entries(odds)) {
+      const number = Number(String(value ?? "").replace(",", "."));
+      if (Number.isFinite(number) && number > 1) groups.push({ title: bulletinComboMarketLabel(key), outcomes: [{ name: "Oran", odd: number.toFixed(2) }] });
+    }
+  }
+  if (!groups.length) {
+    const empty = document.createElement("p");
+    empty.className = "bulletin-match-markets-empty";
+    empty.textContent = "Bu maç için market oranı bulunamadı.";
+    panel.appendChild(empty);
+    return panel;
+  }
+  const grid = document.createElement("div");
+  grid.className = "bulletin-match-markets-grid";
+  for (const group of groups) {
+    const card = document.createElement("section");
+    card.className = "bulletin-market-card";
+    const marketName = document.createElement("h4");
+    marketName.textContent = group.title;
+    const outcomes = document.createElement("div");
+    outcomes.className = "bulletin-market-outcomes";
+    for (const outcome of group.outcomes) {
+      const item = document.createElement("div");
+      item.className = "bulletin-market-outcome";
+      const name = document.createElement("span");
+      name.textContent = outcome.name;
+      const odd = document.createElement("strong");
+      odd.textContent = outcome.odd;
+      item.append(name, odd);
+      outcomes.appendChild(item);
+    }
+    card.append(marketName, outcomes);
+    grid.appendChild(card);
+  }
+  panel.appendChild(grid);
+  return panel;
 }
 
 export async function mackolikBulteniniCek({ silent = false } = {}) {
