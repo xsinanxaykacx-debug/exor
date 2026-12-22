@@ -208,6 +208,101 @@ export function mackolikSaatNormalize(value) {
   return match ? String(Number(match[1])).padStart(2,"0") + ":" + match[2] : "";
 }
 
+const BULLETIN_COMBO_MARKETS = [
+  ["MS1","MS 1"],["MSX","MS X"],["MS2","MS 2"],["KGVar","KG Var"],["KGYok","KG Yok"],
+  ["A05Alt","0,5 Alt"],["A05Ust","0,5 Üst"],["A15Alt","1,5 Alt"],["A15Ust","1,5 Üst"],
+  ["A25Alt","2,5 Alt"],["A25Ust","2,5 Üst"],["A35Alt","3,5 Alt"],["A35Ust","3,5 Üst"]
+];
+let bulletinComboConditionId = 0;
+let bulletinComboBound = false;
+function bulletinComboNumber(value) {
+  const number = Number(String(value ?? "").trim().replace(",", "."));
+  return Number.isFinite(number) && number > 1 ? number : null;
+}
+function bulletinComboConditions() {
+  const host = document.getElementById("bulletinComboConditions");
+  if (!host) return [];
+  return [...host.querySelectorAll(".bulletin-combo-condition")].map(row => ({
+    id: row.dataset.conditionId, market: row.querySelector("[data-combo-market]")?.value || "MS1",
+    odds: bulletinComboNumber(row.querySelector("[data-combo-odds]")?.value),
+    tolerance: Number(row.querySelector("[data-combo-tolerance]")?.value || 0)
+  })).filter(item => item.odds !== null);
+}
+function bulletinComboMatches(match, condition) {
+  const actual = bulletinComboNumber(match?.odds?.[condition.market]);
+  return actual !== null && Math.abs(actual - condition.odds) <= condition.tolerance + 1e-9;
+}
+function bulletinComboCreateCondition() {
+  const host = document.getElementById("bulletinComboConditions");
+  if (!host) return;
+  const row = document.createElement("div");
+  row.className = "bulletin-combo-condition";
+  row.dataset.conditionId = String(++bulletinComboConditionId);
+  const market = document.createElement("select");
+  market.dataset.comboMarket = "1"; market.setAttribute("aria-label","Market");
+  for (const [key,label] of BULLETIN_COMBO_MARKETS) {
+    const option=document.createElement("option"); option.value=key; option.textContent=label; market.appendChild(option);
+  }
+  const oddsLabel=document.createElement("label"); oddsLabel.textContent="Hedef oran";
+  const odds=document.createElement("input"); odds.type="text"; odds.inputMode="decimal"; odds.placeholder="Örn. 1,65"; odds.dataset.comboOdds="1"; odds.setAttribute("aria-label","Hedef oran"); oddsLabel.appendChild(odds);
+  const tolLabel=document.createElement("label"); tolLabel.textContent="Tolerans";
+  const tolerance=document.createElement("select"); tolerance.dataset.comboTolerance="1";
+  for (const [value,label] of [["0","Tam eşleşme"],["0.01","±0,01"],["0.05","±0,05"],["0.10","±0,10"]]) {
+    const option=document.createElement("option"); option.value=value; option.textContent=label; tolerance.appendChild(option);
+  }
+  tolLabel.appendChild(tolerance);
+  const remove=document.createElement("button"); remove.type="button"; remove.className="bulletin-combo-remove"; remove.textContent="Kaldır"; remove.setAttribute("aria-label","Koşulu kaldır");
+  remove.addEventListener("click",()=>{ if(host.querySelectorAll(".bulletin-combo-condition").length<=1){odds.value="";market.value="MS1";tolerance.value="0";}else row.remove(); renderBulletinCombinationSearch(); });
+  row.append(market,oddsLabel,tolLabel,remove); host.appendChild(row);
+}
+function bulletinComboResultRow(match, conditions) {
+  const row=document.createElement("article"); row.className="bulletin-combo-result";
+  const info=document.createElement("div"); info.className="bulletin-combo-result-info";
+  const league=document.createElement("small"); league.textContent=match.league||"Diğer Lig";
+  const teams=document.createElement("strong"); teams.textContent=(match.home||"—")+" - "+(match.away||"—");
+  const meta=document.createElement("span"); meta.textContent=[match.date,match.time,match.live?"Canlı":""].filter(Boolean).join(" · ");
+  info.append(league,teams,meta);
+  const odds=document.createElement("div"); odds.className="bulletin-combo-result-odds";
+  for(const condition of conditions){const item=document.createElement("span");const label=BULLETIN_COMBO_MARKETS.find(([key])=>key===condition.market)?.[1]||condition.market;item.textContent=label+" "+(match.odds?.[condition.market]||"—");odds.appendChild(item);}
+  const actions=document.createElement("div");actions.className="bulletin-combo-result-actions";
+  const analyze=document.createElement("button");analyze.type="button";analyze.className="btn-primary btn-sm";analyze.textContent="Tekli Analiz";analyze.addEventListener("click",()=>mackolikBultenMaciniSec(match,analyze));
+  const compare=document.createElement("button");compare.type="button";compare.className="btn-secondary btn-sm";compare.textContent="Arşivde Ara";compare.addEventListener("click",()=>void applyBulletinMatchOdds(match));
+  actions.append(analyze,compare);row.append(info,odds,actions);return row;
+}
+export function renderBulletinCombinationSearch() {
+  const results=document.getElementById("bulletinComboResults"); if(!results)return;
+  const count=document.getElementById("bulletinComboCount");
+  const mode=document.getElementById("bulletinComboMode")?.value||"same";
+  const logic=document.getElementById("bulletinComboLogic")?.value||"AND";
+  const logicWrap=document.getElementById("bulletinComboLogicWrap");if(logicWrap)logicWrap.hidden=mode!=="same";
+  const conditions=bulletinComboConditions();
+  const matches=Array.isArray(MACKOLIK_BULTEN_MACLARI)?MACKOLIK_BULTEN_MACLARI:[];
+  if(count)count.textContent=matches.length.toLocaleString("tr-TR")+" maç taranıyor";
+  results.replaceChildren();
+  if(!conditions.length){const empty=document.createElement("div");empty.className="bulletin-combo-empty";empty.textContent="En az bir hedef oran gir. Tam eşleşme varsayılandır.";results.appendChild(empty);return;}
+  const groups=mode==="separate"
+    ? conditions.map(condition=>({conditions:[condition],matches:matches.filter(match=>bulletinComboMatches(match,condition))}))
+    : [{conditions,matches:matches.filter(match=>logic==="OR"?conditions.some(c=>bulletinComboMatches(match,c)):conditions.every(c=>bulletinComboMatches(match,c)))}];
+  const total=groups.reduce((sum,group)=>sum+group.matches.length,0);
+  if(count)count.textContent=total.toLocaleString("tr-TR")+" eşleşme · "+matches.length.toLocaleString("tr-TR")+" maç";
+  for(const groupData of groups){
+    const group=document.createElement("section");group.className="bulletin-combo-result-group";
+    const heading=document.createElement("div");heading.className="bulletin-combo-result-heading";
+    const description=groupData.conditions.map(c=>{const label=BULLETIN_COMBO_MARKETS.find(([key])=>key===c.market)?.[1]||c.market;return label+" = "+c.odds.toFixed(2).replace(".",",")+(c.tolerance?" ±"+c.tolerance.toFixed(2).replace(".",","):" tam");}).join(mode==="same"?(logic==="AND"?" + ":" / "):"");
+    heading.textContent=(mode==="separate"?"Koşul: ":"Kombinasyon: ")+description+" · "+groupData.matches.length+" maç";group.appendChild(heading);
+    if(!groupData.matches.length){const empty=document.createElement("div");empty.className="bulletin-combo-empty";empty.textContent="Bu koşulla eşleşen maç bulunamadı.";group.appendChild(empty);}
+    else{const fragment=document.createDocumentFragment();for(const match of groupData.matches.slice(0,100))fragment.appendChild(bulletinComboResultRow(match,groupData.conditions));group.appendChild(fragment);if(groupData.matches.length>100){const more=document.createElement("div");more.className="bulletin-combo-empty";more.textContent="İlk 100 maç gösteriliyor. Toplam eşleşme: "+groupData.matches.length.toLocaleString("tr-TR");group.appendChild(more);}}
+    results.appendChild(group);
+  }
+}
+function initBulletinCombinationSearch() {
+  const host=document.getElementById("bulletinComboConditions");if(!host||bulletinComboBound)return;bulletinComboBound=true;
+  bulletinComboCreateCondition();
+  document.getElementById("bulletinComboAdd")?.addEventListener("click",()=>{if(host.querySelectorAll(".bulletin-combo-condition").length>=8)return;bulletinComboCreateCondition();renderBulletinCombinationSearch();});
+  for(const id of ["bulletinComboMode","bulletinComboLogic"])document.getElementById(id)?.addEventListener("change",renderBulletinCombinationSearch);
+  host.addEventListener("input",renderBulletinCombinationSearch);host.addEventListener("change",renderBulletinCombinationSearch);
+}
+
 export function mackolikBultenFiltreleriniKur() {
   const wrap = document.getElementById("bulletinFilters");
   const leagueSelect = document.getElementById("bulletinLeagueFilter");
@@ -415,6 +510,8 @@ export function mackolikBulteniniGoster() {
   const total = MACKOLIK_BULTEN_MACLARI.length.toLocaleString("tr-TR");
   const shown = visible.length.toLocaleString("tr-TR");
   status.textContent = "İddaa.com bülteni alındı · " + total + " futbol maçı · Gösterilen " + shown;
+  initBulletinCombinationSearch();
+  renderBulletinCombinationSearch();
 }
 
 function buildBulletinMatchRow(match) {
