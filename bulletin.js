@@ -213,7 +213,11 @@ const BULLETIN_COMBO_MARKETS = [
   ["KGVar","KG Var"],["KGYok","KG Yok"],["A05Alt","0,5 Alt"],["A05Ust","0,5 Üst"],
   ["A15Alt","1,5 Alt"],["A15Ust","1,5 Üst"],["A25Alt","2,5 Alt"],["A25Ust","2,5 Üst"],
   ["A35Alt","3,5 Alt"],["A35Ust","3,5 Üst"],
-  ["TGA01","0-1 Gol"],["TGA23","2-3 Gol"],["TGA45","4-5 Gol"],["TGA6","6+ Gol"]
+  ["TGA01","0-1 Gol"],["TGA23","2-3 Gol"],["TGA45","4-5 Gol"],["TGA6","6+ Gol"],
+  ["MS15_1Alt","MS + 1,5 · 1 ve Alt"],["MS15_XAlt","MS + 1,5 · X ve Alt"],["MS15_2Alt","MS + 1,5 · 2 ve Alt"],
+  ["MS15_1Ust","MS + 1,5 · 1 ve Üst"],["MS15_XUst","MS + 1,5 · X ve Üst"],["MS15_2Ust","MS + 1,5 · 2 ve Üst"],
+  ["MS25_1Alt","MS + 2,5 · 1 ve Alt"],["MS25_XAlt","MS + 2,5 · X ve Alt"],["MS25_2Alt","MS + 2,5 · 2 ve Alt"],
+  ["MS25_1Ust","MS + 2,5 · 1 ve Üst"],["MS25_XUst","MS + 2,5 · X ve Üst"],["MS25_2Ust","MS + 2,5 · 2 ve Üst"]
 ];
 function bulletinComboToken(value) {
   return String(value || "").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]/g,"");
