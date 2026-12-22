@@ -45,6 +45,30 @@ async function competitions() {
   return competitionsPromise;
 }
 
+const MARKET_LABELS = {
+  "4/4": "Maç Sonucu",
+  "4/14": "Alt/Üst",
+  "4/34": "Belirli Golü Kim Atar",
+  "4/23": "Handikaplı Maç Sonucu",
+  "4/131": "Karşılıklı Gol"
+};
+
+function getMarketDisplayName(market) {
+  const explicit = [market?.marketName, market?.mn, market?.name, market?.n, market?.label, market?.title, market?.desc, market?.marketDescription]
+    .map(value => String(value || "").trim())
+    .find(value => value && !/^market\\s+\\d+\\/\\d+$/i.test(value));
+  if (explicit) return explicit;
+  const code = Number(market?.t) + "/" + Number(market?.st);
+  return MARKET_LABELS[code] || ("Tanımlanmamış bahis türü (" + code + ")");
+}
+
+function getMarketOutcomeName(market, outcome) {
+  const name = String(outcome?.n || "Seçenek").trim();
+  const code = Number(market?.t) + "/" + Number(market?.st);
+  if ((code === "4/4" || code === "4/23") && name === "0") return "X";
+  return name;
+}
+
 function validOdd(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 1 && n < 10000 ? n.toFixed(2) : "";
@@ -61,7 +85,7 @@ export function normalizeMarkets(markets) {
     for (const outcome of Array.isArray(market.o) ? market.o : []) {
       const name = String(outcome.n || "").trim();
       const normalizedName = name.replace(/\uFFFD/g, "\u00dc");
-      const marketLabel = String(market.marketName || market.mn || market.name || market.n || market.label || ("Market " + t + "/" + st));
+      const marketLabel = getMarketDisplayName(market);
       if (marketLabel) put("MKT_" + marketToken(marketLabel) + "_" + marketToken(line) + "_" + marketToken(name), outcome.odd);
       if ((t === 1 && st === 1) || (t === 4 && st === 4)) {
         const key = ({ "1": "MS1", "0": "MSX", "2": "MS2" })[name];
