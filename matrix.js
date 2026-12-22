@@ -47,7 +47,8 @@ const ORAN_CEKIM_MARKETLERI_TUMU = [{"label":"Ä°Y 1","id":"chk_IY1"},{"label":"Ä
 const KALDIRILAN_PAZAR_IDLERI = new Set([
   "chk_IYMS11","chk_IYMS1X","chk_IYMS12","chk_IYMSX1","chk_IYMSXX","chk_IYMSX2","chk_IYMS21","chk_IYMS2X","chk_IYMS22",
   "chk_MS25_1Alt","chk_MS25_XAlt","chk_MS25_2Alt","chk_MS25_1Ust","chk_MS25_XUst","chk_MS25_2Ust",
-  "chk_MS15_1Alt","chk_MS15_XAlt","chk_MS15_2Alt","chk_MS15_1Ust","chk_MS15_XUst","chk_MS15_2Ust"
+  "chk_MS15_1Alt","chk_MS15_XAlt","chk_MS15_2Alt","chk_MS15_1Ust","chk_MS15_XUst","chk_MS15_2Ust",
+  "chk_MS35_1Alt","chk_MS35_XAlt","chk_MS35_2Alt","chk_MS35_1Ust","chk_MS35_XUst","chk_MS35_2Ust"
 ]);
 const ORAN_CEKIM_MARKETLERI = ORAN_CEKIM_MARKETLERI_TUMU.filter(market => !KALDIRILAN_PAZAR_IDLERI.has(market.id));
 
