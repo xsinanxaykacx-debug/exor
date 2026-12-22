@@ -56,7 +56,7 @@ const MARKET_LABELS = {
 function getMarketDisplayName(market) {
   const explicit = [market?.marketName, market?.mn, market?.name, market?.n, market?.label, market?.title, market?.desc, market?.marketDescription]
     .map(value => String(value || "").trim())
-    .find(value => value && !/^market\\s+\\d+\\/\\d+$/i.test(value));
+    .find(value => value && !/^market\s+\d+\/\d+$/i.test(value));
   if (explicit) return explicit;
   const code = Number(market?.t) + "/" + Number(market?.st);
   if (code === "4/34") {
