@@ -1,4 +1,4 @@
-import { MARKET_CATALOG_NAMES } from "./market-catalog.js";
+import { MARKET_CATALOG_NAMES } from "./market-catalog.js?v=20261223-market-catalog-fix1";
 const API = "/iddaa-api?path=";
 const BASE = "/sportsbook";
 const cache = new Map();
