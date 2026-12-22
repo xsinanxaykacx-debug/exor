@@ -226,7 +226,7 @@ function bulletinComboMarketOptions() {
     for (const market of rawMarkets) {
       const title = String(market.marketName || market.mn || market.name || market.n || market.label || "").trim();
       if (!title) continue;
-      const line = String(market.sov ?? "").replace(/\\.0$/,"").trim();
+      const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
       for (const outcome of Array.isArray(market.o) ? market.o : []) {
         const name = String(outcome.n || "").trim();
         const key = "MKT_" + bulletinComboToken(title) + "_" + bulletinComboToken(line) + "_" + bulletinComboToken(name);
@@ -667,7 +667,7 @@ function buildBulletinMatchMarkets(match) {
   const groups = [];
   for (const market of rawMarkets) {
     const marketTitle = String(market.marketName || market.mn || market.name || market.n || market.label || ("Market " + (market.t ?? "?") + "/" + (market.st ?? "?"))).trim();
-    const line = String(market.sov ?? "").replace(/\\.0$/,"").trim();
+    const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
     const outcomes = (Array.isArray(market.o) ? market.o : []).map(outcome => {
       const value = Number(String(outcome.odd ?? "").replace(",", "."));
       return { name: String(outcome.n || "Seçenek").trim(), odd: Number.isFinite(value) && value > 1 ? value.toFixed(2) : "" };
