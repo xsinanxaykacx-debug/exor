@@ -72,8 +72,8 @@ function resolveCatalogMarketName(market, definition) {
   if (!name) return "";
   const line = String(market?.sov ?? market?.line ?? "").trim();
   const handicap = String(market?.h ?? market?.handicap ?? market?.hv ?? "").trim();
-  if (line) name = name.replace(/\\{0\\}/g, line);
-  if (handicap) name = name.replace(/\\{h\\}/g, handicap);
+  if (line) name = name.replace(/\{0\}/g, line);
+  if (handicap) name = name.replace(/\{h\}/g, handicap);
   return name;
 }
 
