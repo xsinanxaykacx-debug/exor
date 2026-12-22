@@ -103,9 +103,6 @@ function validOdd(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 1 && n < 10000 ? n.toFixed(2) : "";
 }
-function marketToken(value) {
-  return String(value||"").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]/g,"");
-}
 export function normalizeMarkets(markets) {
   const odds = {};
   const put = (key, value) => { const n = validOdd(value); if (n) odds[key] = n; };
@@ -116,7 +113,7 @@ export function normalizeMarkets(markets) {
       const name = String(outcome.n || "").trim();
       const normalizedName = name.replace(/\uFFFD/g, "\u00dc");
       const marketLabel = getMarketDisplayName(market);
-      if (marketLabel) put("MKT_" + marketToken(marketLabel) + "_" + marketToken(line) + "_" + marketToken(name), outcome.odd);
+      if (marketLabel) put(getMarketOddsKey(market, outcome), outcome.odd);
       if ((t === 1 && st === 1) || (t === 4 && st === 4)) {
         const key = ({ "1": "MS1", "0": "MSX", "2": "MS2" })[name];
         if (key) put(key, outcome.odd);
