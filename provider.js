@@ -1,7 +1,8 @@
+import { MARKET_CATALOG_NAMES } from "./market-catalog.js";
 const API = "/iddaa-api?path=";
 const BASE = "/sportsbook";
 const cache = new Map();
-const MARKET_CATALOG = new Map();
+const MARKET_CATALOG = new Map(Object.entries(MARKET_CATALOG_NAMES).map(([code, name]) => [code, { name, description: "", sportType: null, live: false }]));
 let competitionsPromise = null;
 let currentBulletin = [];
 
@@ -107,7 +108,7 @@ function marketToken(value) {
 export function getMarketDisplayName(market) {
   const explicit = [market?.marketName, market?.mn, market?.name, market?.n, market?.label, market?.title, market?.desc, market?.marketDescription]
     .map(value => String(value || "").trim())
-    .find(value => value && !/^market\s+\d+\/\d+$/i.test(value));
+    .find(value => value && !/^market\s+\d+\/\d+$/i.test(value) && !/^tanımlanmamış bahis türü$/i.test(value) && !/^diğer market$/i.test(value));
   if (explicit) return explicit;
   const code = Number(market?.t) + "/" + Number(market?.st);
   const catalogName = resolveCatalogMarketName(market, MARKET_CATALOG.get(code));
