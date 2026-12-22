@@ -177,22 +177,21 @@ export function normalizeMarkets(markets) {
       const marketLabel = getMarketDisplayName(market);
       if (marketLabel) put(getMarketOddsKey(market, outcome), outcome.odd);
 
-      // Yalnızca birleşik MS sonucu (1/0/2 ve Alt/Üst) ile 1,5/2,5 çizgisi
-      // birlikte doğrulanır. 3,5 ve diğer çizgiler bu anahtarlara yazılmaz.
+      // Birleşik MS sonucu (1/0/2 ve Alt/Üst) 1,5 / 2,5 / 3,5 çizgileriyle eşleştirilir.
       const comboLineText = String(market?.sov ?? market?.line ?? market?.handicap ?? line).trim();
-      const comboLineMatch = comboLineText.match(/(?:^|[^0-9])([12][,.]5)(?:$|[^0-9])/);
+      const comboLineMatch = comboLineText.match(/(?:^|[^0-9])([123][,.]5)(?:$|[^0-9])/);
       const comboLine = comboLineMatch ? Number(comboLineMatch[1].replace(",", ".")) : Number(comboLineText.replace(",", "."));
       const marketCode = t + "/" + st;
       const labelToken = marketToken(marketLabel);
       const isMatchResultTotalCombo = MATCH_RESULT_TOTAL_COMBO_CODES.has(marketCode) ||
         (labelToken.includes("macsonucu") && (labelToken.includes("altust") || labelToken.includes("au")));
-      if (isMatchResultTotalCombo && (comboLine === 1.5 || comboLine === 2.5)) {
+      if (isMatchResultTotalCombo && [1.5, 2.5, 3.5].includes(comboLine)) {
         const comboOutcome = normalizedName.toLocaleLowerCase("tr-TR")
           .match(/^([10x2])\s*ve\s*(alt|üst|ust)$/);
         if (comboOutcome) {
           const result = comboOutcome[1] === "0" ? "X" : comboOutcome[1].toUpperCase();
           const side = comboOutcome[2] === "alt" ? "Alt" : "Ust";
-          const prefix = comboLine === 1.5 ? "MS15_" : "MS25_";
+          const prefix = comboLine === 1.5 ? "MS15_" : comboLine === 2.5 ? "MS25_" : "MS35_";
           put(prefix + result + side, outcome.odd);
         }
       }
