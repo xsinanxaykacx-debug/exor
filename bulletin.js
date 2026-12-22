@@ -229,14 +229,15 @@ function bulletinComboMarketOptions() {
       for (const outcome of Array.isArray(market.o) ? market.o : []) {
         const name = String(outcome.n || "").trim();
         const key = getMarketOddsKey(market, outcome);
-        if (odds[key]) options.set(key, title + (line ? " · " + line : "") + (name ? " · " + name : ""));
+        if (odds[key]) options.set(key, title + (line ? " · " + line : "") + (name ? " · " + bulletinMarketOutcomeName(market, outcome) : ""));
       }
     }
     for (const key of Object.keys(odds)) {
       if (!key.startsWith("MKT_") || options.has(key)) continue;
       const parts = key.slice(4).split("_");
-      const pretty = value => value.replace(/([a-z])([0-9])/gi,"$1 $2").replace(/([0-9])([a-z])/gi,"$1 $2").replace(/([a-z])([A-Z])/g,"$1 $2");
-      options.set(key, parts.map(pretty).filter(Boolean).join(" · "));
+      const code = parts.length >= 2 ? parts[0] + "/" + parts[1] : "bilinmiyor";
+      const details = parts.slice(2).filter(Boolean).join(" · ");
+      options.set(key, "Market türü doğrulanmadı (" + code + ")" + (details ? " · " + details : ""));
     }
   }
   return [...options.entries()];
