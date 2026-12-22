@@ -224,7 +224,7 @@ function bulletinComboMarketOptions() {
     const odds = match?.odds && typeof match.odds === "object" ? match.odds : {};
     const rawMarkets = Array.isArray(match?.markets) ? match.markets : [];
     for (const market of rawMarkets) {
-      const title = String(market.marketName || market.mn || market.name || market.n || market.label || ("Market " + (market.t ?? "?") + "/" + (market.st ?? "?"))).trim();
+      const title = bulletinMarketDisplayName(market);
       const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
       for (const outcome of Array.isArray(market.o) ? market.o : []) {
         const name = String(outcome.n || "").trim();
@@ -651,6 +651,27 @@ function buildBulletinMatchRow(match) {
   return row;
 }
 
+const BULLETIN_MARKET_LABELS = {
+  "4/4": "Maç Sonucu",
+  "4/14": "Alt/Üst",
+  "4/34": "Belirli Golü Kim Atar",
+  "4/23": "Handikaplı Maç Sonucu",
+  "4/131": "Karşılıklı Gol"
+};
+function bulletinMarketDisplayName(market) {
+  const explicit = [market?.marketName, market?.mn, market?.name, market?.n, market?.label, market?.title, market?.desc, market?.marketDescription]
+    .map(value => String(value || "").trim())
+    .find(value => value && !/^market\\s+\\d+\\/\\d+$/i.test(value));
+  if (explicit) return explicit;
+  const code = Number(market?.t) + "/" + Number(market?.st);
+  return BULLETIN_MARKET_LABELS[code] || ("Tanımlanmamış bahis türü (" + code + ")");
+}
+function bulletinMarketOutcomeName(market, outcome) {
+  const name = String(outcome?.n || "Seçenek").trim();
+  const code = Number(market?.t) + "/" + Number(market?.st);
+  return (code === "4/4" || code === "4/23") && name === "0" ? "X" : name;
+}
+
 function buildBulletinMatchMarkets(match) {
   const panel = document.createElement("section");
   panel.className = "bulletin-match-markets";
@@ -668,7 +689,7 @@ function buildBulletinMatchMarkets(match) {
   const rawMarkets = Array.isArray(match.markets) ? match.markets : [];
   const groups = [];
   for (const market of rawMarkets) {
-    const marketTitle = String(market.marketName || market.mn || market.name || market.n || market.label || ("Market " + (market.t ?? "?") + "/" + (market.st ?? "?"))).trim();
+    const marketTitle = bulletinMarketDisplayName(market);
     const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
     const outcomes = (Array.isArray(market.o) ? market.o : []).map(outcome => {
       const value = Number(String(outcome.odd ?? "").replace(",", "."));
