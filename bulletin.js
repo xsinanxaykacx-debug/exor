@@ -1,7 +1,7 @@
 import { exorAnalizTopluGecmisineEkle } from "../ui/render-history.js";
 import { firoMarketTone, firoProbabilityTone } from "../ui/render-cards.js";
 import { showProgress, updateProgress, hideProgress, showSkeleton, hideSkeleton } from "../ui/progress.js?v=20261210-2";
-import { fetchBulletin, getMarketDisplayName as bulletinMarketDisplayName, getMarketOutcomeName as bulletinMarketOutcomeName, getMarketOddsKey } from "../iddaa/provider.js?v=20261223-market-catalog-fix1";
+import { fetchBulletin, getMarketDisplayName as bulletinMarketDisplayName, getMarketOutcomeName as bulletinMarketOutcomeName, getMarketOddsKey } from "../iddaa/provider.js?v=20261223-market-catalog-fix2";
 import { referansCek, durumMesajiGoster, mackolikSayi } from "./scraper.js";
 import { applyBulkRefCheckSnapshot } from "../filters/bulk-selection.js";
 import { startLiveUpdate, stopLiveUpdate, isLiveUpdateActive, compareOddsChanges } from "./live-update.js";
@@ -671,11 +671,12 @@ function buildBulletinMatchMarkets(match) {
   for (const market of rawMarkets) {
     const marketTitle = bulletinMarketDisplayName(market);
     const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
+    const displayTitle = line && marketTitle.includes(line) ? marketTitle : marketTitle + (line ? " · " + line : "");
     const outcomes = (Array.isArray(market.o) ? market.o : []).map(outcome => {
       const value = Number(String(outcome.odd ?? "").replace(",", "."));
       return { name: bulletinMarketOutcomeName(market, outcome), odd: Number.isFinite(value) && value > 1 ? value.toFixed(2) : "" };
     }).filter(outcome => outcome.odd);
-    if (outcomes.length) groups.push({ title: marketTitle + (line ? " · " + line : ""), outcomes });
+    if (outcomes.length) groups.push({ title: displayTitle, outcomes });
   }
 
   if (!groups.length) {
