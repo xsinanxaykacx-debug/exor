@@ -179,7 +179,7 @@ export function normalizeMarkets(markets) {
       // arşiv grubu aynı sonucu "X" anahtarıyla tutar.
       if (t === 2 && st === 7 && (comboLine === 1.5 || comboLine === 2.5)) {
         const comboOutcome = normalizedName.toLocaleLowerCase("tr-TR")
-          .match(/^([10x2])\\s*ve\\s*(alt|üst|ust)$/);
+          .match(/^([10x2])\s*ve\s*(alt|üst|ust)$/);
         if (comboOutcome) {
           const result = comboOutcome[1] === "0" ? "X" : comboOutcome[1].toUpperCase();
           const side = comboOutcome[2] === "alt" ? "Alt" : "Ust";
