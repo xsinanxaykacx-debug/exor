@@ -169,9 +169,24 @@ export function normalizeMarkets(markets) {
       const normalizedName = name.replace(/\uFFFD/g, "\u00dc");
       // Futbol MS + Alt/Üst kombosu için yalnızca 1,5 ve 2,5 çizgilerini kabul et.
       // 3,5 ve diğer çizgiler bu market ailesine dahil edilmez.
-      if (t === 2 && st === 7 && ![1.5, 2.5].includes(Number(line.replace(",", ".")))) continue;
+      const comboLine = Number(line.replace(",", "."));
+      if (t === 2 && st === 7 && ![1.5, 2.5].includes(comboLine)) continue;
       const marketLabel = getMarketDisplayName(market);
       if (marketLabel) put(getMarketOddsKey(market, outcome), outcome.odd);
+
+      // 2/7 "Maç Sonucu ve Alt/Üst" sonuçlarını analiz gruplarının kullandığı
+      // MS15_/MS25_ anahtarlarına da aktar. İddaa beraberliği "0" olarak verir;
+      // arşiv grubu aynı sonucu "X" anahtarıyla tutar.
+      if (t === 2 && st === 7 && (comboLine === 1.5 || comboLine === 2.5)) {
+        const comboOutcome = normalizedName.toLocaleLowerCase("tr-TR")
+          .match(/^([10x2])\\s*ve\\s*(alt|üst|ust)$/);
+        if (comboOutcome) {
+          const result = comboOutcome[1] === "0" ? "X" : comboOutcome[1].toUpperCase();
+          const side = comboOutcome[2] === "alt" ? "Alt" : "Ust";
+          const prefix = comboLine === 1.5 ? "MS15_" : "MS25_";
+          put(prefix + result + side, outcome.odd);
+        }
+      }
       if ((t === 1 && st === 1) || (t === 4 && st === 4)) {
         const key = ({ "1": "MS1", "0": "MSX", "2": "MS2" })[name];
         if (key) put(key, outcome.odd);
