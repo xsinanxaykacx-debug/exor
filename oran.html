@@ -385,6 +385,16 @@ body.dark-mode a:focus-visible { outline:2px solid #168BD2; outline-offset:2px; 
         </div>
       </div>
     </div>
+    <section class="bulletin-combo-panel" id="bulletinComboPanel" aria-labelledby="bulletinComboTitle">
+      <div class="bulletin-combo-head"><div><span class="bulletin-combo-kicker">ÇOKLU MARKET TARAMA</span><h3 id="bulletinComboTitle">Kombinasyon Ara</h3><p>Aynı maçta birden fazla oran koşulunu birlikte ara veya her koşulun sonuçlarını ayrı listele.</p></div><button type="button" class="btn-secondary btn-sm" id="bulletinComboAdd">+ Koşul Ekle</button></div>
+      <div class="bulletin-combo-settings">
+        <label>Arama biçimi<select id="bulletinComboMode"><option value="same">Aynı maçta kombinasyon</option><option value="separate">Koşulları ayrı ayrı tara</option></select></label>
+        <label id="bulletinComboLogicWrap">Koşul mantığı<select id="bulletinComboLogic"><option value="AND">VE (AND) · Tüm koşullar</option><option value="OR">VEYA (OR) · En az bir koşul</option></select></label>
+        <span class="bulletin-combo-live" id="bulletinComboCount" aria-live="polite">Bülten bekleniyor</span>
+      </div>
+      <div class="bulletin-combo-conditions" id="bulletinComboConditions"></div>
+      <div class="bulletin-combo-results" id="bulletinComboResults" aria-live="polite"><div class="bulletin-combo-empty">Oran koşullarını girerek aramayı başlat.</div></div>
+    </section>
     <div id="bulletinList" class="bulletin-list" style="display:none"></div>
     <section id="comparePanel" class="compare-panel" hidden></section>
     <div id="bulkToolbar" class="bulk-toolbar" style="display:none">
