@@ -1,7 +1,7 @@
 import { exorAnalizTopluGecmisineEkle } from "../ui/render-history.js";
 import { firoMarketTone, firoProbabilityTone } from "../ui/render-cards.js";
 import { showProgress, updateProgress, hideProgress, showSkeleton, hideSkeleton } from "../ui/progress.js?v=20261210-2";
-import { fetchBulletin } from "../iddaa/provider.js";
+import { fetchBulletin, getMarketDisplayName as bulletinMarketDisplayName, getMarketOutcomeName as bulletinMarketOutcomeName, getMarketOddsKey } from "../iddaa/provider.js";
 import { referansCek, durumMesajiGoster, mackolikSayi } from "./scraper.js";
 import { applyBulkRefCheckSnapshot } from "../filters/bulk-selection.js";
 import { startLiveUpdate, stopLiveUpdate, isLiveUpdateActive, compareOddsChanges } from "./live-update.js";
@@ -228,7 +228,7 @@ function bulletinComboMarketOptions() {
       const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
       for (const outcome of Array.isArray(market.o) ? market.o : []) {
         const name = String(outcome.n || "").trim();
-        const key = "MKT_" + bulletinComboToken(title) + "_" + bulletinComboToken(line) + "_" + bulletinComboToken(name);
+        const key = getMarketOddsKey(market, outcome);
         if (odds[key]) options.set(key, title + (line ? " · " + line : "") + (name ? " · " + name : ""));
       }
     }
@@ -651,31 +651,6 @@ function buildBulletinMatchRow(match) {
   return row;
 }
 
-const BULLETIN_MARKET_LABELS = {
-  "4/4": "Maç Sonucu",
-  "4/14": "Alt/Üst",
-  "4/34": "Golü Kim Atar",
-  "4/23": "Handikaplı Maç Sonucu",
-  "4/131": "Karşılıklı Gol"
-};
-function bulletinMarketDisplayName(market) {
-  const explicit = [market?.marketName, market?.mn, market?.name, market?.n, market?.label, market?.title, market?.desc, market?.marketDescription]
-    .map(value => String(value || "").trim())
-    .find(value => value && !/^market\s+\d+\/\d+$/i.test(value));
-  if (explicit) return explicit;
-  const code = Number(market?.t) + "/" + Number(market?.st);
-  if (code === "4/34") {
-    const goalNumber = Math.floor(Number(String(market?.sov ?? "").replace(",", ".")));
-    if (Number.isFinite(goalNumber) && goalNumber > 0) return goalNumber + ". Golü Kim Atar";
-  }
-  return BULLETIN_MARKET_LABELS[code] || ("Tanımlanmamış bahis türü (" + code + ")");
-}
-function bulletinMarketOutcomeName(market, outcome) {
-  const name = String(outcome?.n || "Seçenek").trim();
-  const code = Number(market?.t) + "/" + Number(market?.st);
-  return (code === "4/4" || code === "4/23") && name === "0" ? "X" : name;
-}
-
 function buildBulletinMatchMarkets(match) {
   const panel = document.createElement("section");
   panel.className = "bulletin-match-markets";
@@ -697,7 +672,7 @@ function buildBulletinMatchMarkets(match) {
     const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
     const outcomes = (Array.isArray(market.o) ? market.o : []).map(outcome => {
       const value = Number(String(outcome.odd ?? "").replace(",", "."));
-      return { name: String(outcome.n || "Seçenek").trim(), odd: Number.isFinite(value) && value > 1 ? value.toFixed(2) : "" };
+      return { name: bulletinMarketOutcomeName(market, outcome), odd: Number.isFinite(value) && value > 1 ? value.toFixed(2) : "" };
     }).filter(outcome => outcome.odd);
     if (outcomes.length) groups.push({ title: marketTitle + (line ? " · " + line : ""), outcomes });
   }
