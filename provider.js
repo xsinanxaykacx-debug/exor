@@ -49,6 +49,11 @@ async function competitions() {
 
 // İddaa /sportsbook/events yanıtındaki data.m sözlüğü resmî market adlarını ve açıklamalarını taşır.
 // Anahtar mt_mst biçimindedir; event marketleri t/st alanlarıyla aynı kimliğe bağlanır.
+function isGenericMarketName(value) {
+  const name = String(value || "").trim();
+  return !name || /^(?:tanımlanmamış\\s+bahis\\s+türü|diğer\\s+market|market\\s+\\d+\\s*\\/\\s*\\d+)$/iu.test(name);
+}
+
 function registerMarketCatalog(payload) {
   const catalog = payload?.m && typeof payload.m === "object" ? payload.m : null;
   if (!catalog) return;
@@ -59,7 +64,8 @@ function registerMarketCatalog(payload) {
     const mst = Number(definition.mst ?? parts[1]);
     if (!Number.isFinite(mt) || !Number.isFinite(mst)) continue;
     const name = String(definition.n || "").trim();
-    if (!name) continue;
+    // API'nin genel/boş etiketleri resmî statik kataloğun üstüne yazamaz.
+    if (isGenericMarketName(name)) continue;
     MARKET_CATALOG.set(mt + "/" + mst, {
       name, description: String(definition.d || "").trim(),
       sportType: Number(definition.st) || null, live: definition.il === true
@@ -108,7 +114,7 @@ function marketToken(value) {
 export function getMarketDisplayName(market) {
   const explicit = [market?.marketName, market?.mn, market?.name, market?.n, market?.label, market?.title, market?.desc, market?.marketDescription]
     .map(value => String(value || "").trim())
-    .find(value => value && !/^market\s+\d+\/\d+$/i.test(value) && !/^tanımlanmamış bahis türü$/i.test(value) && !/^diğer market$/i.test(value));
+    .find(value => !isGenericMarketName(value));
   if (explicit) return explicit;
   const code = Number(market?.t) + "/" + Number(market?.st);
   const catalogName = resolveCatalogMarketName(market, MARKET_CATALOG.get(code));
