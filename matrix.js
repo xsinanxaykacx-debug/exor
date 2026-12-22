@@ -103,7 +103,13 @@ const ORAN_CSV_BASLIK_MAP = {
   "Maç Sonucu ve (1,5) Alt/Üst | 2 ve Alt": "MS15_2Alt",
   "Maç Sonucu ve (1,5) Alt/Üst | 1 ve Üst": "MS15_1Ust",
   "Maç Sonucu ve (1,5) Alt/Üst | X ve Üst": "MS15_XUst",
-  "Maç Sonucu ve (1,5) Alt/Üst | 2 ve Üst": "MS15_2Ust"
+  "Maç Sonucu ve (1,5) Alt/Üst | 2 ve Üst": "MS15_2Ust",
+  "Maç Sonucu ve (3,5) Alt/Üst | 1 ve Alt": "MS35_1Alt",
+  "Maç Sonucu ve (3,5) Alt/Üst | X ve Alt": "MS35_XAlt",
+  "Maç Sonucu ve (3,5) Alt/Üst | 2 ve Alt": "MS35_2Alt",
+  "Maç Sonucu ve (3,5) Alt/Üst | 1 ve Üst": "MS35_1Ust",
+  "Maç Sonucu ve (3,5) Alt/Üst | X ve Üst": "MS35_XUst",
+  "Maç Sonucu ve (3,5) Alt/Üst | 2 ve Üst": "MS35_2Ust"
 };
 function csvBasligindanMarketId(baslik) {
   const key = ORAN_CSV_BASLIK_MAP[baslik];
