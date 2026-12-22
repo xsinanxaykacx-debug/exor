@@ -1,7 +1,7 @@
 import { exorAnalizTopluGecmisineEkle } from "../ui/render-history.js";
 import { firoMarketTone, firoProbabilityTone } from "../ui/render-cards.js";
 import { showProgress, updateProgress, hideProgress, showSkeleton, hideSkeleton } from "../ui/progress.js?v=20261210-2";
-import { fetchBulletin, getMarketDisplayName as bulletinMarketDisplayName, getMarketOutcomeName as bulletinMarketOutcomeName, getMarketOddsKey } from "../iddaa/provider.js?v=20261223-official-combo-25";
+import { fetchBulletin, getMarketDisplayName as bulletinMarketDisplayName, getMarketOutcomeName as bulletinMarketOutcomeName, getMarketOddsKey } from "../iddaa/provider.js?v=20261223-ms15-ms25";
 import { referansCek, durumMesajiGoster, mackolikSayi } from "./scraper.js";
 import { applyBulkRefCheckSnapshot } from "../filters/bulk-selection.js";
 import { startLiveUpdate, stopLiveUpdate, isLiveUpdateActive, compareOddsChanges } from "./live-update.js";
