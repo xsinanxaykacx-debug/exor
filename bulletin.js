@@ -246,6 +246,7 @@ function bulletinComboMarketLabel(key) {
 }
 let bulletinComboConditionId = 0;
 let bulletinComboBound = false;
+const BULLETIN_EXPANDED_MATCH_IDS = new Set();
 function bulletinComboNumber(value) {
   const number = Number(String(value ?? "").trim().replace(",", "."));
   return Number.isFinite(number) && number > 1 ? number : null;
@@ -574,12 +575,14 @@ function buildBulletinMatchRow(match) {
   teams.title = "Tüm maç oranlarını göster";
   teams.setAttribute("role", "button");
   teams.setAttribute("tabindex", "0");
-  teams.setAttribute("aria-expanded", "false");
+  teams.setAttribute("aria-expanded", String(BULLETIN_EXPANDED_MATCH_IDS.has(String(match.id))));
   teams.setAttribute("aria-label", teams.textContent + " · Tüm oranları göster");
   const marketDetails = buildBulletinMatchMarkets(match);
   const toggleMarketDetails = () => {
     const opening = marketDetails.hidden;
     marketDetails.hidden = !opening;
+    if (opening) BULLETIN_EXPANDED_MATCH_IDS.add(String(match.id));
+    else BULLETIN_EXPANDED_MATCH_IDS.delete(String(match.id));
     teams.setAttribute("aria-expanded", String(opening));
     teams.title = opening ? "Maç oranlarını gizle" : "Tüm maç oranlarını göster";
   };
@@ -651,7 +654,7 @@ function buildBulletinMatchRow(match) {
 function buildBulletinMatchMarkets(match) {
   const panel = document.createElement("section");
   panel.className = "bulletin-match-markets";
-  panel.hidden = true;
+  panel.hidden = !BULLETIN_EXPANDED_MATCH_IDS.has(String(match.id));
   panel.setAttribute("aria-label", match.home + " - " + match.away + " tüm oranları");
   const heading = document.createElement("div");
   heading.className = "bulletin-match-markets-heading";
