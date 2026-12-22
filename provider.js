@@ -158,6 +158,11 @@ function validOdd(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 1 && n < 10000 ? n.toFixed(2) : "";
 }
+const MATCH_RESULT_TOTAL_COMBO_CODES = new Set([
+  "2/7", "2/884", "2/887", "4/779", "4/780",
+  "2/875", "2/877", "4/903", "4/904"
+]);
+
 export function normalizeMarkets(markets) {
   const odds = {};
   const put = (key, value) => { const n = validOdd(value); if (n) odds[key] = n; };
@@ -167,17 +172,21 @@ export function normalizeMarkets(markets) {
     for (const outcome of Array.isArray(market.o) ? market.o : []) {
       const name = String(outcome.n || "").trim();
       const normalizedName = name.replace(/\uFFFD/g, "\u00dc");
-      // Futbol MS + Alt/Üst kombosu için yalnızca 1,5 ve 2,5 çizgilerini kabul et.
-      // 3,5 ve diğer çizgiler bu market ailesine dahil edilmez.
-      const comboLine = Number(line.replace(",", "."));
-      if (t === 2 && st === 7 && ![1.5, 2.5].includes(comboLine)) continue;
+      // Marketin kendi oran anahtarını her durumda koru; 3,5 ve diğer
+      // çizgiler bu aşamada filtrelenmez.
       const marketLabel = getMarketDisplayName(market);
       if (marketLabel) put(getMarketOddsKey(market, outcome), outcome.odd);
 
-      // 2/7 "Maç Sonucu ve Alt/Üst" sonuçlarını analiz gruplarının kullandığı
-      // MS15_/MS25_ anahtarlarına da aktar. İddaa beraberliği "0" olarak verir;
-      // arşiv grubu aynı sonucu "X" anahtarıyla tutar.
-      if (t === 2 && st === 7 && (comboLine === 1.5 || comboLine === 2.5)) {
+      // Yalnızca birleşik MS sonucu (1/0/2 ve Alt/Üst) ile 1,5/2,5 çizgisi
+      // birlikte doğrulanır. 3,5 ve diğer çizgiler bu anahtarlara yazılmaz.
+      const comboLineText = String(market?.sov ?? market?.line ?? market?.handicap ?? line).trim();
+      const comboLineMatch = comboLineText.match(/(?:^|[^0-9])([12][,.]5)(?:$|[^0-9])/);
+      const comboLine = comboLineMatch ? Number(comboLineMatch[1].replace(",", ".")) : Number(comboLineText.replace(",", "."));
+      const marketCode = t + "/" + st;
+      const labelToken = marketToken(marketLabel);
+      const isMatchResultTotalCombo = MATCH_RESULT_TOTAL_COMBO_CODES.has(marketCode) ||
+        (labelToken.includes("macsonucu") && (labelToken.includes("altust") || labelToken.includes("au")));
+      if (isMatchResultTotalCombo && (comboLine === 1.5 || comboLine === 2.5)) {
         const comboOutcome = normalizedName.toLocaleLowerCase("tr-TR")
           .match(/^([10x2])\s*ve\s*(alt|üst|ust)$/);
         if (comboOutcome) {
