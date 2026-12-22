@@ -17,6 +17,7 @@ export const MARKET_CATALOG_NAMES = Object.freeze({
   "2/4": "Toplam Gol",
   "2/5": "1. Yarı Skoru",
   "2/6": "Hangi Yarıda Daha Fazla Gol Olur",
+  // Futbol bülteninde doğrulanan 2/7 kombosu: yalnızca 2,5 çizgisi.
   "2/7": "Maç Sonucu ve Alt/Üst {0}",
   "2/8": "Matchflow",
   "2/9": "1. Yarı Tek/Çift",
