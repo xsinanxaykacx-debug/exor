@@ -1,6 +1,7 @@
 const API = "/iddaa-api?path=";
 const BASE = "/sportsbook";
 const cache = new Map();
+const MARKET_CATALOG = new Map();
 let competitionsPromise = null;
 let currentBulletin = [];
 
@@ -45,6 +46,36 @@ async function competitions() {
   return competitionsPromise;
 }
 
+// İddaa /sportsbook/events yanıtındaki data.m sözlüğü resmî market adlarını ve açıklamalarını taşır.
+// Anahtar mt_mst biçimindedir; event marketleri t/st alanlarıyla aynı kimliğe bağlanır.
+function registerMarketCatalog(payload) {
+  const catalog = payload?.m && typeof payload.m === "object" ? payload.m : null;
+  if (!catalog) return;
+  for (const [rawKey, definition] of Object.entries(catalog)) {
+    if (!definition || typeof definition !== "object") continue;
+    const parts = rawKey.split("_");
+    const mt = Number(definition.mt ?? parts[0]);
+    const mst = Number(definition.mst ?? parts[1]);
+    if (!Number.isFinite(mt) || !Number.isFinite(mst)) continue;
+    const name = String(definition.n || "").trim();
+    if (!name) continue;
+    MARKET_CATALOG.set(mt + "/" + mst, {
+      name, description: String(definition.d || "").trim(),
+      sportType: Number(definition.st) || null, live: definition.il === true
+    });
+  }
+}
+
+function resolveCatalogMarketName(market, definition) {
+  let name = String(definition?.name || "").trim();
+  if (!name) return "";
+  const line = String(market?.sov ?? market?.line ?? "").trim();
+  const handicap = String(market?.h ?? market?.handicap ?? market?.hv ?? "").trim();
+  if (line) name = name.replace(/\\{0\\}/g, line);
+  if (handicap) name = name.replace(/\\{h\\}/g, handicap);
+  return name;
+}
+
 // Yalnızca seçenek yapısı ve mevcut API örnekleriyle desteklenen kodlar adlandırılır.
 // Kapsamı kesin olmayan kodlar açıkça belirsiz bırakılır; tahminî isim üretilmez.
 const MARKET_LABELS = {
@@ -79,6 +110,8 @@ export function getMarketDisplayName(market) {
     .find(value => value && !/^market\s+\d+\/\d+$/i.test(value));
   if (explicit) return explicit;
   const code = Number(market?.t) + "/" + Number(market?.st);
+  const catalogName = resolveCatalogMarketName(market, MARKET_CATALOG.get(code));
+  if (catalogName) return catalogName;
   if (code === "4/34") {
     const goalNumber = Math.floor(Number(String(market?.sov ?? "").replace(",", ".")));
     if (Number.isFinite(goalNumber) && goalNumber > 0) return goalNumber + ". Golü Kim Atar";
@@ -214,6 +247,7 @@ export async function fetchLiveScoreboard() {
 
 export async function fetchLiveMarkets() {
   const payload = await request(BASE + "/events", { st: 1, type: 1, version: 0 });
+  registerMarketCatalog(payload);
   const events = Array.isArray(payload?.events) ? payload.events : [];
   return events.filter(event => Number(event?.sid) === 1 && Number(event?.s) === 1 && event?.i);
 }
@@ -278,6 +312,7 @@ export async function fetchBulletin({ date } = {}) {
     request(BASE + "/events", { st: 1, type: 0, version: 0 }),
     fetchLiveBulletin().catch(() => [])
   ]);
+  registerMarketCatalog(prematchPayload);
   const events = [
     ...(Array.isArray(prematchPayload?.events) ? prematchPayload.events : []),
     ...(Array.isArray(liveEvents) ? liveEvents.filter(event => Number(event.s) === 1 || event.sc) : [])
@@ -302,6 +337,7 @@ export async function fetchEvent(id) {
     competitions(),
     request(BASE + "/event/" + encodeURIComponent(key))
   ]);
+  registerMarketCatalog(data);
   const event = data?.event || data;
   const match = normalizeEvent(event, leagueMap);
   if (!match) throw new Error("\u0130ddaa ma\u00e7 detay\u0131 bulunamad\u0131.");
