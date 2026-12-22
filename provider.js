@@ -61,7 +61,7 @@ export function normalizeMarkets(markets) {
     for (const outcome of Array.isArray(market.o) ? market.o : []) {
       const name = String(outcome.n || "").trim();
       const normalizedName = name.replace(/\uFFFD/g, "\u00dc");
-      const marketLabel = String(market.marketName || market.mn || market.name || market.n || market.label || "");
+      const marketLabel = String(market.marketName || market.mn || market.name || market.n || market.label || ("Market " + t + "/" + st));
       if (marketLabel) put("MKT_" + marketToken(marketLabel) + "_" + marketToken(line) + "_" + marketToken(name), outcome.odd);
       if ((t === 1 && st === 1) || (t === 4 && st === 4)) {
         const key = ({ "1": "MS1", "0": "MSX", "2": "MS2" })[name];
