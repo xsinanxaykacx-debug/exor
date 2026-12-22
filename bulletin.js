@@ -121,8 +121,8 @@ export function mackolikTopluOranOku(market, choice) {
   };
   let inputKey = keyMap[market]?.[secim] || "";
   if (market === "İY / MS") inputKey = "IYMS" + secim.replace("/", "");
-  if (market === "MS + 2,5 Alt / Üst" || market === "MS + 1,5 Alt / Üst") {
-    const prefix = market.includes("2,5") ? "MS25_" : "MS15_";
+  if (market === "MS + 3,5 Alt / Üst" || market === "MS + 2,5 Alt / Üst" || market === "MS + 1,5 Alt / Üst") {
+    const prefix = market.includes("3,5") ? "MS35_" : market.includes("2,5") ? "MS25_" : "MS15_";
     const match = secim.match(/^([1X2]) ve (Alt|Üst)$/);
     if (match) inputKey = prefix + match[1] + (match[2] === "Üst" ? "Ust" : "Alt");
   }
@@ -216,8 +216,8 @@ const BULLETIN_COMBO_MARKETS = [
   ["TGA01","0-1 Gol"],["TGA23","2-3 Gol"],["TGA45","4-5 Gol"],["TGA6","6+ Gol"],
   ["MS15_1Alt","MS + 1,5 · 1 ve Alt"],["MS15_XAlt","MS + 1,5 · X ve Alt"],["MS15_2Alt","MS + 1,5 · 2 ve Alt"],
   ["MS15_1Ust","MS + 1,5 · 1 ve Üst"],["MS15_XUst","MS + 1,5 · X ve Üst"],["MS15_2Ust","MS + 1,5 · 2 ve Üst"],
-  ["MS25_1Alt","MS + 2,5 · 1 ve Alt"],["MS25_XAlt","MS + 2,5 · X ve Alt"],["MS25_2Alt","MS + 2,5 · 2 ve Alt"],
-  ["MS25_1Ust","MS + 2,5 · 1 ve Üst"],["MS25_XUst","MS + 2,5 · X ve Üst"],["MS25_2Ust","MS + 2,5 · 2 ve Üst"]
+  ["MS35_1Alt","MS + 3,5 · 1 ve Alt"],["MS35_XAlt","MS + 3,5 · X ve Alt"],["MS35_2Alt","MS + 3,5 · 2 ve Alt"],
+  ["MS35_1Ust","MS + 3,5 · 1 ve Üst"],["MS35_XUst","MS + 3,5 · X ve Üst"],["MS35_2Ust","MS + 3,5 · 2 ve Üst"]
 ];
 function bulletinComboToken(value) {
   return String(value || "").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]/g,"");
