@@ -224,8 +224,7 @@ function bulletinComboMarketOptions() {
     const odds = match?.odds && typeof match.odds === "object" ? match.odds : {};
     const rawMarkets = Array.isArray(match?.markets) ? match.markets : [];
     for (const market of rawMarkets) {
-      const title = String(market.marketName || market.mn || market.name || market.n || market.label || "").trim();
-      if (!title) continue;
+      const title = String(market.marketName || market.mn || market.name || market.n || market.label || ("Market " + (market.t ?? "?") + "/" + (market.st ?? "?"))).trim();
       const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
       for (const outcome of Array.isArray(market.o) ? market.o : []) {
         const name = String(outcome.n || "").trim();
