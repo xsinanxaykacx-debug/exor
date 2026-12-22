@@ -904,3 +904,34 @@ button[id*="Benchmark"] {
   flex: 0 0 auto !important;
   display: inline-block !important;
 }
+
+
+/* Çoklu market kombinasyon arama alanı */
+.bulletin-combo-panel{margin:14px 0 18px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2);min-width:0}
+.bulletin-combo-head,.bulletin-combo-settings,.bulletin-combo-condition,.bulletin-combo-result,.bulletin-combo-result-heading{display:flex;align-items:center;gap:10px}
+.bulletin-combo-head{justify-content:space-between;margin-bottom:14px}
+.bulletin-combo-head h3{margin:3px 0;font-size:16px;color:var(--text)}
+.bulletin-combo-head p{margin:0;color:var(--muted);font-size:12px}
+.bulletin-combo-kicker{color:var(--primary);font-size:9px;font-weight:800;letter-spacing:.09em}
+.bulletin-combo-settings{flex-wrap:wrap;margin-bottom:12px}
+.bulletin-combo-settings label,.bulletin-combo-condition label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font-size:10px;font-weight:700;min-width:140px}
+.bulletin-combo-settings select,.bulletin-combo-condition select,.bulletin-combo-condition input{min-height:34px;padding:6px 9px;border:1px solid var(--border-strong);border-radius:6px;background:var(--surface);color:var(--text);font-size:12px}
+.bulletin-combo-live{margin-left:auto;color:var(--primary);font-size:11px;font-weight:700}
+.bulletin-combo-conditions{display:grid;gap:8px}
+.bulletin-combo-condition{flex-wrap:wrap;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.bulletin-combo-condition>select{min-width:150px}
+.bulletin-combo-condition input{width:130px}
+.bulletin-combo-remove{align-self:end;min-height:34px;padding:0 10px;border:1px solid var(--border);border-radius:6px;background:transparent;color:var(--muted);cursor:pointer}
+.bulletin-combo-remove:hover{color:var(--danger);border-color:var(--danger)}
+.bulletin-combo-results{display:grid;gap:12px;margin-top:14px}
+.bulletin-combo-result-group{min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:8px}
+.bulletin-combo-result-heading{padding:9px 11px;background:var(--surface);color:var(--text);font-size:11px;font-weight:800}
+.bulletin-combo-result{justify-content:space-between;flex-wrap:wrap;padding:10px 11px;border-top:1px solid var(--border);background:var(--surface)}
+.bulletin-combo-result-info{display:grid;gap:2px;min-width:180px}
+.bulletin-combo-result-info small,.bulletin-combo-result-info span{color:var(--muted);font-size:10px}
+.bulletin-combo-result-info strong{color:var(--text);font-size:12px}
+.bulletin-combo-result-odds{display:flex;flex-wrap:wrap;gap:6px}
+.bulletin-combo-result-odds span{padding:4px 7px;border-radius:5px;background:var(--surface-2);color:var(--primary);font-size:10px;font-weight:800}
+.bulletin-combo-result-actions{display:flex;gap:6px}
+.bulletin-combo-empty{padding:12px;color:var(--muted);font-size:11px}
+@media(max-width:760px){.bulletin-combo-head{align-items:flex-start}.bulletin-combo-result{align-items:flex-start}.bulletin-combo-result-actions{width:100%}.bulletin-combo-live{width:100%;margin-left:0}}
