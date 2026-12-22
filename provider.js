@@ -45,15 +45,35 @@ async function competitions() {
   return competitionsPromise;
 }
 
+// Yalnızca seçenek yapısı ve mevcut API örnekleriyle desteklenen kodlar adlandırılır.
+// Kapsamı kesin olmayan kodlar açıkça belirsiz bırakılır; tahminî isim üretilmez.
 const MARKET_LABELS = {
+  "1/1": "Maç Sonucu",
+  "2/36": "Sonuç (kapsamı doğrulanmadı)",
+  "2/60": "İlk Yarı Toplam Gol Alt/Üst",
+  "2/77": "Çifte Şans (kapsamı doğrulanmadı)",
+  "2/88": "İlk Yarı Sonucu",
+  "2/89": "Karşılıklı Gol",
+  "2/91": "Toplam Gol Tek/Çift",
+  "2/92": "Çifte Şans",
+  "2/100": "Handikaplı Sonuç",
+  "2/101": "Maç Toplam Gol Alt/Üst",
+  "2/720": "İlk Yarı Karşılıklı Gol",
   "4/4": "Maç Sonucu",
-  "4/14": "Alt/Üst",
-  "4/34": "Golü Kim Atar",
+  "4/14": "Maç Toplam Gol Alt/Üst",
   "4/23": "Handikaplı Maç Sonucu",
+  "4/34": "Golü Kim Atar",
   "4/131": "Karşılıklı Gol"
 };
 
-function getMarketDisplayName(market) {
+function marketToken(value) {
+  return String(value || "").toLocaleLowerCase("tr-TR")
+    .replace(/ı/g,"i").replace(/ü/g,"u").replace(/ş/g,"s")
+    .replace(/ğ/g,"g").replace(/ö/g,"o").replace(/ç/g,"c")
+    .replace(/[^a-z0-9]/g,"");
+}
+
+export function getMarketDisplayName(market) {
   const explicit = [market?.marketName, market?.mn, market?.name, market?.n, market?.label, market?.title, market?.desc, market?.marketDescription]
     .map(value => String(value || "").trim())
     .find(value => value && !/^market\s+\d+\/\d+$/i.test(value));
@@ -63,14 +83,20 @@ function getMarketDisplayName(market) {
     const goalNumber = Math.floor(Number(String(market?.sov ?? "").replace(",", ".")));
     if (Number.isFinite(goalNumber) && goalNumber > 0) return goalNumber + ". Golü Kim Atar";
   }
-  return MARKET_LABELS[code] || ("Tanımlanmamış bahis türü (" + code + ")");
+  return MARKET_LABELS[code] || ("Market türü doğrulanmadı (" + code + ")");
 }
 
-function getMarketOutcomeName(market, outcome) {
+export function getMarketOutcomeName(market, outcome) {
   const name = String(outcome?.n || "Seçenek").trim();
   const code = Number(market?.t) + "/" + Number(market?.st);
-  if ((code === "4/4" || code === "4/23") && name === "0") return "X";
+  if (["1/1", "2/36", "2/88", "2/100", "4/4", "4/23"].includes(code) && name === "0") return "X";
   return name;
+}
+
+export function getMarketOddsKey(market, outcome) {
+  const line = String(market?.sov ?? "").replace(/\.0$/, "").trim();
+  return "MKT_" + Number(market?.t) + "_" + Number(market?.st) + "_" +
+    marketToken(line) + "_" + marketToken(getMarketOutcomeName(market, outcome));
 }
 
 function validOdd(value) {
