@@ -48,7 +48,7 @@ async function competitions() {
 const MARKET_LABELS = {
   "4/4": "Maç Sonucu",
   "4/14": "Alt/Üst",
-  "4/34": "Belirli Golü Kim Atar",
+  "4/34": "Golü Kim Atar",
   "4/23": "Handikaplı Maç Sonucu",
   "4/131": "Karşılıklı Gol"
 };
@@ -59,6 +59,10 @@ function getMarketDisplayName(market) {
     .find(value => value && !/^market\\s+\\d+\\/\\d+$/i.test(value));
   if (explicit) return explicit;
   const code = Number(market?.t) + "/" + Number(market?.st);
+  if (code === "4/34") {
+    const goalNumber = Math.floor(Number(String(market?.sov ?? "").replace(",", ".")));
+    if (Number.isFinite(goalNumber) && goalNumber > 0) return goalNumber + ". Golü Kim Atar";
+  }
   return MARKET_LABELS[code] || ("Tanımlanmamış bahis türü (" + code + ")");
 }
 
