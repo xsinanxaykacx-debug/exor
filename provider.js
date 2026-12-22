@@ -58,7 +58,7 @@ const MARKET_LABELS = {
   "2/92": "Çifte Şans",
   "2/100": "Handikaplı Sonuç",
   "2/101": "Maç Toplam Gol Alt/Üst",
-  "2/720": "İlk Yarı Karşılıklı Gol",
+  "2/720": "Karşılıklı Gol (kapsamı doğrulanmadı)",
   "4/4": "Maç Sonucu",
   "4/14": "Maç Toplam Gol Alt/Üst",
   "4/23": "Handikaplı Maç Sonucu",
@@ -83,7 +83,22 @@ export function getMarketDisplayName(market) {
     const goalNumber = Math.floor(Number(String(market?.sov ?? "").replace(",", ".")));
     if (Number.isFinite(goalNumber) && goalNumber > 0) return goalNumber + ". Golü Kim Atar";
   }
-  return MARKET_LABELS[code] || ("Market türü doğrulanmadı (" + code + ")");
+  if (MARKET_LABELS[code]) return MARKET_LABELS[code];
+  const names = (Array.isArray(market?.o) ? market.o : [])
+    .map(outcome => String(outcome?.n || "").trim().toLocaleLowerCase("tr-TR"));
+  if (names.length && names.every(name => name === "alt" || name === "üst" || name === "ust")) {
+    return "Alt/Üst (kapsamı doğrulanmadı)";
+  }
+  if (names.length && names.every(name => name === "var" || name === "yok")) {
+    return "Var/Yok (kapsamı doğrulanmadı)";
+  }
+  if (names.length && names.every(name => ["1", "0", "2"].includes(name))) {
+    return "Sonuç (kapsamı doğrulanmadı)";
+  }
+  if (names.length && names.every(name => /^(1 ve 0|1 ve 2|0 ve 2)$/.test(name))) {
+    return "Çifte Şans (kapsamı doğrulanmadı)";
+  }
+  return "Diğer market (adı doğrulanmadı)";
 }
 
 export function getMarketOutcomeName(market, outcome) {
