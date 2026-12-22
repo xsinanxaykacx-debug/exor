@@ -167,6 +167,9 @@ export function normalizeMarkets(markets) {
     for (const outcome of Array.isArray(market.o) ? market.o : []) {
       const name = String(outcome.n || "").trim();
       const normalizedName = name.replace(/\uFFFD/g, "\u00dc");
+      // Resmî bülten eşleştirmesinde futbol için 2/7 kombosu yalnızca 2,5 çizgisinde listeleniyor.
+      // API başka çizgiler gönderirse bunları var olmayan MS + 1,5 / MS + 3,5 marketleri gibi kaydetme.
+      if (t === 2 && st === 7 && Number(line.replace(",", ".")) !== 2.5) continue;
       const marketLabel = getMarketDisplayName(market);
       if (marketLabel) put(getMarketOddsKey(market, outcome), outcome.odd);
       if ((t === 1 && st === 1) || (t === 4 && st === 4)) {
