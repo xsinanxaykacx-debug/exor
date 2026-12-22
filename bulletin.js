@@ -534,7 +534,9 @@ export function mackolikBulteniniGoster() {
         group.appendChild(league);
 
         for (const match of leagueMatches) {
-          group.appendChild(buildBulletinMatchRow(match));
+          const matchRow = buildBulletinMatchRow(match);
+          group.appendChild(matchRow);
+          if (matchRow._marketDetails) group.appendChild(matchRow._marketDetails);
         }
         body.appendChild(group);
       }
@@ -643,7 +645,7 @@ function buildBulletinMatchRow(match) {
   selectWrap.className = "bulletin-select-wrap";
   selectWrap.append(select, compare, pick);
   row.append(meta, teams, odds, selectWrap);
-  row.after(marketDetails);
+  row._marketDetails = marketDetails;
   return row;
 }
 
