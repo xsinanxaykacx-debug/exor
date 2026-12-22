@@ -163,6 +163,7 @@ const MATCH_RESULT_TOTAL_COMBO_CODES = new Set([
   "2/875", "2/877", "4/903", "4/904"
 ]);
 const MATCH_RESULT_TOTAL_COMBO_LINES = new Map([[80, 1.5], [82, 2.5], [83, 3.5]]);
+const MATCH_RESULT_TOTAL_COMBO_CODE_LINES = new Map([["4/779", 1.5], ["4/780", 1.5], ["2/887", 2.5]]);
 
 export function normalizeMarkets(markets) {
   const odds = {};
@@ -184,12 +185,12 @@ export function normalizeMarkets(markets) {
       const explicitComboLine = comboLineMatch ? Number(comboLineMatch[1].replace(",", ".")) : Number(comboLineText.replace(",", "."));
       // İddaa birleşik market tanımlarında çizgi mg alanıyla kodlanır:
       // mg 80 = 1,5; mg 82 = 2,5; mg 83 = 3,5.
+      const marketCode = t + "/" + st;
+      const marketGroup = Number(market?.mg);
       const comboLine = [1.5, 2.5, 3.5].includes(explicitComboLine)
         ? explicitComboLine
-        : MATCH_RESULT_TOTAL_COMBO_LINES.get(Number(market?.mg));
-      const marketCode = t + "/" + st;
+        : MATCH_RESULT_TOTAL_COMBO_LINES.get(marketGroup) ?? MATCH_RESULT_TOTAL_COMBO_CODE_LINES.get(marketCode);
       const labelToken = marketToken(marketLabel);
-      const marketGroup = Number(market?.mg);
       const isMatchResultTotalCombo = MATCH_RESULT_TOTAL_COMBO_CODES.has(marketCode) ||
         MATCH_RESULT_TOTAL_COMBO_LINES.has(marketGroup) ||
         (labelToken.includes("macsonucu") && (labelToken.includes("altust") || labelToken.includes("au")));
