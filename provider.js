@@ -1,4 +1,4 @@
-import { MARKET_CATALOG_NAMES } from "./market-catalog.js?v=20261223-market-catalog-fix1";
+import { MARKET_CATALOG_NAMES } from "./market-catalog.js?v=20261223-market-catalog-fix2";
 const API = "/iddaa-api?path=";
 const BASE = "/sportsbook";
 const cache = new Map();
@@ -77,7 +77,7 @@ function resolveCatalogMarketName(market, definition) {
   let name = String(definition?.name || "").trim();
   if (!name) return "";
   const line = String(market?.sov ?? market?.line ?? "").trim();
-  const handicap = String(market?.h ?? market?.handicap ?? market?.hv ?? "").trim();
+  const handicap = String(market?.h ?? market?.handicap ?? market?.hv ?? line).trim();
   if (line) name = name.replace(/\{0\}/g, line);
   if (handicap) name = name.replace(/\{h\}/g, handicap);
   return name;
@@ -290,10 +290,14 @@ export function mergeMarketSnapshots(previousMarkets, nextMarkets) {
     }
     const incomingOutcomes = Array.isArray(market?.o) ? market.o : [];
     const previousOutcomes = new Map((Array.isArray(previous.o) ? previous.o : []).map(item => [outcomeKey(item), item]));
-    const outcomes = incomingOutcomes.length
-      ? incomingOutcomes.map(item => ({ ...(previousOutcomes.get(outcomeKey(item)) || {}), ...item }))
-      : [...previousOutcomes.values()];
-    merged.set(key, { ...previous, ...market, marketName: market?.marketName || previous?.marketName || "", o: outcomes });
+    // Kısmi canlı snapshot'lar bazı seçimleri (ör. KG Yok) göndermeyebilir.
+    // Önceki tam marketteki seçimleri koru; gelen seçimlerin oranlarını güncelle.
+    const outcomesByKey = new Map(previousOutcomes);
+    for (const item of incomingOutcomes) {
+      const id = outcomeKey(item);
+      outcomesByKey.set(id, { ...(outcomesByKey.get(id) || {}), ...item });
+    }
+    merged.set(key, { ...previous, ...market, marketName: market?.marketName || previous?.marketName || "", o: [...outcomesByKey.values()] });
   }
   return [...merged.values()];
 }
