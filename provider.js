@@ -117,6 +117,37 @@ function registerMarketCatalog(payload) {
       registerCode(mt + "/" + mst, definition, name);
     }
   }
+
+  // Market çizgisi, yalnızca m sözlüğünden değil dmsg grup tanımlarından çözülür.
+  // Aynı mt/mst kodu birden fazla çizgide kullanılabildiği için tüm olasılıklar tutulur;
+  // normalizeMarkets ancak event üzerindeki sov/line veya mg alanı belirsizliği giderirse
+  // özel MS+Alt/Üst anahtarını üretir.
+  const groups = payload?.dmsg && typeof payload.dmsg === "object" ? payload.dmsg : null;
+  if (groups) {
+    for (const definition of Object.values(groups)) {
+      if (!definition || typeof definition !== "object") continue;
+      const group = Number(definition.mg);
+      const groupLine = MATCH_RESULT_TOTAL_COMBO_GROUP_LINES.get(group);
+      const groupName = marketToken(definition.n);
+      const isMatchResultTotal = groupName.includes("macsonucu") &&
+        (groupName.includes("altust") || groupName.includes("au"));
+      if (!isMatchResultTotal || !Array.isArray(definition.m)) continue;
+
+      for (const rawCode of definition.m) {
+        const match = String(rawCode).trim().match(/^(\\d+)_(\\d+)(?:_([0-9]+(?:[.,][0-9]+)?))?$/);
+        if (!match) continue;
+        const code = Number(match[1]) + "/" + Number(match[2]);
+        MATCH_RESULT_TOTAL_COMBO_CODES.add(code);
+        const suffixLine = match[3] ? Number(match[3].replace(",", ".")) : NaN;
+        const line = [1.5, 2.5, 3.5].includes(suffixLine) ? suffixLine : groupLine;
+        if (!line) continue;
+        if (!MATCH_RESULT_TOTAL_COMBO_CODE_LINES.has(code)) {
+          MATCH_RESULT_TOTAL_COMBO_CODE_LINES.set(code, new Set());
+        }
+        MATCH_RESULT_TOTAL_COMBO_CODE_LINES.get(code).add(line);
+      }
+    }
+  }
 }
 
 function resolveCatalogMarketName(market, definition) {
