@@ -51,7 +51,7 @@ async function competitions() {
 // Anahtar mt_mst biçimindedir; event marketleri t/st alanlarıyla aynı kimliğe bağlanır.
 function isGenericMarketName(value) {
   const name = String(value || "").trim();
-  return !name || /^(?:tanımlanmamış\\s+bahis\\s+türü|diğer\\s+market|market\\s+\\d+\\s*\\/\\s*\\d+)$/iu.test(name);
+  return !name || /^(?:tanımlanmamış\s+bahis\s+türü|diğer\s+market|market\s+\d+\s*\/\s*\d+)$/iu.test(name);
 }
 
 function registerMarketCatalog(payload) {
