@@ -3,6 +3,12 @@ const API = "/iddaa-api?path=";
 const BASE = "/sportsbook";
 const cache = new Map();
 const MARKET_CATALOG = new Map(Object.entries(MARKET_CATALOG_NAMES).map(([code, name]) => [code, { name, description: "", sportType: null, live: false }]));
+const MATCH_RESULT_TOTAL_COMBO_GROUP_LINES = new Map([[80, 1.5], [82, 2.5], [83, 3.5]]);
+const MATCH_RESULT_TOTAL_COMBO_CODES = new Set([
+  "2/7", "2/884", "2/887", "4/779", "4/780",
+  "2/875", "2/877", "4/903", "4/904"
+]);
+const MATCH_RESULT_TOTAL_COMBO_CODE_LINES = new Map();
 let competitionsPromise = null;
 let currentBulletin = [];
 
@@ -57,19 +63,59 @@ function isGenericMarketName(value) {
 function registerMarketCatalog(payload) {
   const catalog = payload?.m && typeof payload.m === "object" ? payload.m : null;
   if (!catalog) return;
+
+  const registerCode = (code, definition, name) => {
+    const token = marketToken(name);
+    const isMatchResultTotal = token.includes("macsonucu") &&
+      (token.includes("altust") || token.includes("au"));
+    const current = MARKET_CATALOG.get(code) || {
+      name: "", description: "", sportType: null, live: false
+    };
+    MARKET_CATALOG.set(code, {
+      ...current,
+      name: isGenericMarketName(name) ? current.name : name,
+      description: String(definition.d || current.description || "").trim(),
+      sportType: Number(definition.st) || current.sportType || null,
+      live: definition.il === true || current.live === true
+    });
+    if (isMatchResultTotal) MATCH_RESULT_TOTAL_COMBO_CODES.add(code);
+  };
+
   for (const [rawKey, definition] of Object.entries(catalog)) {
     if (!definition || typeof definition !== "object") continue;
+    const name = String(definition.n || "").trim();
+
+    // data.m sözlüğünde kayıtlar i/mg ve m:["4_779", ...] biçiminde gelir.
+    // Event marketinin t/st kodu, tanımın m dizisindeki mt_mst kodudur.
+    const marketCodes = Array.isArray(definition.m) ? definition.m : [];
+    for (const rawCode of marketCodes) {
+      const match = String(rawCode).trim().match(/^(\d+)_(\d+)(?:_([0-9]+(?:[.,][0-9]+)?))?$/);
+      if (!match) continue;
+      const code = Number(match[1]) + "/" + Number(match[2]);
+      registerCode(code, definition, name);
+
+      if (marketToken(name).includes("macsonucu") &&
+          (marketToken(name).includes("altust") || marketToken(name).includes("au"))) {
+        const group = Number(definition.mg);
+        const suffixLine = match[3] ? Number(match[3].replace(",", ".")) : NaN;
+        const line = MATCH_RESULT_TOTAL_COMBO_GROUP_LINES.get(group) ??
+          ([1.5, 2.5, 3.5].includes(suffixLine) ? suffixLine : null);
+        if (line) {
+          if (!MATCH_RESULT_TOTAL_COMBO_CODE_LINES.has(code)) {
+            MATCH_RESULT_TOTAL_COMBO_CODE_LINES.set(code, new Set());
+          }
+          MATCH_RESULT_TOTAL_COMBO_CODE_LINES.get(code).add(line);
+        }
+      }
+    }
+
+    // Eski formatta mt/mst doğrudan tanımın üzerinde bulunuyorsa onu da koru.
     const parts = rawKey.split("_");
     const mt = Number(definition.mt ?? parts[0]);
     const mst = Number(definition.mst ?? parts[1]);
-    if (!Number.isFinite(mt) || !Number.isFinite(mst)) continue;
-    const name = String(definition.n || "").trim();
-    // API'nin genel/boş etiketleri resmî statik kataloğun üstüne yazamaz.
-    if (isGenericMarketName(name)) continue;
-    MARKET_CATALOG.set(mt + "/" + mst, {
-      name, description: String(definition.d || "").trim(),
-      sportType: Number(definition.st) || null, live: definition.il === true
-    });
+    if (Number.isFinite(mt) && Number.isFinite(mst)) {
+      registerCode(mt + "/" + mst, definition, name);
+    }
   }
 }
 
@@ -158,13 +204,6 @@ function validOdd(value) {
   const n = Number(value);
   return Number.isFinite(n) && n > 1 && n < 10000 ? n.toFixed(2) : "";
 }
-const MATCH_RESULT_TOTAL_COMBO_CODES = new Set([
-  "2/7", "2/884", "2/887", "4/779", "4/780",
-  "2/875", "2/877", "4/903", "4/904"
-]);
-const MATCH_RESULT_TOTAL_COMBO_LINES = new Map([[80, 1.5], [82, 2.5], [83, 3.5]]);
-const MATCH_RESULT_TOTAL_COMBO_CODE_LINES = new Map([["4/779", 1.5], ["4/780", 1.5], ["2/887", 2.5]]);
-
 export function normalizeMarkets(markets) {
   const odds = {};
   const put = (key, value) => { const n = validOdd(value); if (n) odds[key] = n; };
@@ -187,12 +226,14 @@ export function normalizeMarkets(markets) {
       // mg 80 = 1,5; mg 82 = 2,5; mg 83 = 3,5.
       const marketCode = t + "/" + st;
       const marketGroup = Number(market?.mg);
+      const catalogComboLines = MATCH_RESULT_TOTAL_COMBO_CODE_LINES.get(marketCode);
+      const catalogComboLine = catalogComboLines?.size === 1 ? [...catalogComboLines][0] : null;
       const comboLine = [1.5, 2.5, 3.5].includes(explicitComboLine)
         ? explicitComboLine
-        : MATCH_RESULT_TOTAL_COMBO_LINES.get(marketGroup) ?? MATCH_RESULT_TOTAL_COMBO_CODE_LINES.get(marketCode);
+        : MATCH_RESULT_TOTAL_COMBO_GROUP_LINES.get(marketGroup) ?? catalogComboLine;
       const labelToken = marketToken(marketLabel);
       const isMatchResultTotalCombo = MATCH_RESULT_TOTAL_COMBO_CODES.has(marketCode) ||
-        MATCH_RESULT_TOTAL_COMBO_LINES.has(marketGroup) ||
+        MATCH_RESULT_TOTAL_COMBO_GROUP_LINES.has(marketGroup) ||
         (labelToken.includes("macsonucu") && (labelToken.includes("altust") || labelToken.includes("au")));
       if (isMatchResultTotalCombo && [1.5, 2.5, 3.5].includes(comboLine)) {
         const comboOutcome = normalizedName.toLocaleLowerCase("tr-TR")
