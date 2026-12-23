@@ -232,7 +232,7 @@ function bulletinComboMarketOptions() {
   });
   // Bilinen market anahtarlarını yalnızca güncel bültende oranı varsa göster.
   // Böylece bulunmayan MS+1.5 / MS+3.5 çizgileri tarama menüsünde hayalet seçenek olmaz.
-  const options = new Map(BULLETIN_COMBO_MARKETS.filter(([key]) => hasCurrentOdds(key)));
+  const options = new Map(BULLETIN_COMBO_MARKETS.filter(([key]) => hasCurrentOdds(key) || /^(?:MS15_|MS25_|MS35_)/.test(key)));
   for (const match of matches) {
     const odds = match?.odds && typeof match.odds === "object" ? match.odds : {};
     const rawMarkets = Array.isArray(match?.markets) ? match.markets : [];
