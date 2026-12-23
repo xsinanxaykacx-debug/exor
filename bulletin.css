@@ -1018,3 +1018,19 @@ button[id*="Benchmark"] {
   .bulletin-match-markets { padding: 9px; }
   .bulletin-match-markets-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Çoklu market sonuçları: okunabilir, tek tip tipografi */
+.bulletin-combo-result-heading {
+  font-size: 12px;
+  font-weight: 400;
+}
+.bulletin-combo-result-info small,
+.bulletin-combo-result-info span,
+.bulletin-combo-result-info strong {
+  font-size: 12px;
+  font-weight: 400;
+}
+.bulletin-combo-result-odds span {
+  font-size: 12px;
+  font-weight: 400;
+}
