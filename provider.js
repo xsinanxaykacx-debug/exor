@@ -226,7 +226,12 @@ export function getMarketDisplayName(market) {
   if (names.length && names.every(name => /^(1 ve 0|1 ve 2|0 ve 2)$/.test(name))) {
     return "Çifte Şans (kapsamı doğrulanmadı)";
   }
-  return "Diğer market (adı doğrulanmadı)";
+  const group = String(market?.mg ?? "").trim();
+  const line = String(market?.sov ?? market?.line ?? market?.handicap ?? market?.h ?? market?.hv ?? "").trim();
+  return "Market " + code +
+    (group ? " · Grup " + group : "") +
+    (line ? " · " + line : "") +
+    " (resmî adı katalogda yok)";
 }
 
 export function getMarketOutcomeName(market, outcome) {
