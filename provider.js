@@ -62,7 +62,6 @@ function isGenericMarketName(value) {
 
 function registerMarketCatalog(payload) {
   const catalog = payload?.m && typeof payload.m === "object" ? payload.m : null;
-  if (!catalog) return;
 
   const registerCode = (code, definition, name) => {
     const token = marketToken(name);
@@ -81,7 +80,7 @@ function registerMarketCatalog(payload) {
     if (isMatchResultTotal) MATCH_RESULT_TOTAL_COMBO_CODES.add(code);
   };
 
-  for (const [rawKey, definition] of Object.entries(catalog)) {
+  for (const [rawKey, definition] of Object.entries(catalog || {})) {
     if (!definition || typeof definition !== "object") continue;
     const name = String(definition.n || "").trim();
 
@@ -253,9 +252,16 @@ export function normalizeMarkets(markets) {
       if (marketLabel) put(getMarketOddsKey(market, outcome), outcome.odd);
 
       // Birleşik MS sonucu (1/0/2 ve Alt/Üst) 1,5 / 2,5 / 3,5 çizgileriyle eşleştirilir.
-      const comboLineText = String(market?.sov ?? market?.line ?? market?.handicap ?? "").trim();
-      const comboLineMatch = comboLineText.match(/(?:^|[^0-9])([123][,.]5)(?:$|[^0-9])/);
-      const explicitComboLine = comboLineMatch ? Number(comboLineMatch[1].replace(",", ".")) : Number(comboLineText.replace(",", "."));
+      // Çizgi bazen sov/line alanlarında değil, marketin resmî adında bulunur.
+      // Örn. "Maç Sonucu ve Alt/Üst 1.5" adı, MS15_* anahtarını üretmek için
+      // yeterli bilgiyi taşır. Boş sov alanının diğer kaynakları gölgelemesini önle.
+      const comboLineCandidates = [
+        market?.sov, market?.line, market?.handicap, market?.h, market?.hv, marketLabel
+      ].map(value => String(value ?? "").trim()).filter(Boolean);
+      const explicitComboLine = comboLineCandidates.map(value => {
+        const match = value.match(/(?:^|[^0-9])([123][,.]5)(?:$|[^0-9])/);
+        return match ? Number(match[1].replace(",", ".")) : Number(value.replace(",", "."));
+      }).find(value => [1.5, 2.5, 3.5].includes(value)) ?? NaN;
       // İddaa birleşik market tanımlarında çizgi mg alanıyla kodlanır:
       // mg 80 = 1,5; mg 82 = 2,5; mg 83 = 3,5.
       const marketCode = t + "/" + st;
