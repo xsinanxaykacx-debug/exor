@@ -328,10 +328,6 @@ export function normalizeMarkets(markets) {
 }
 function normalizeEvent(event, leagueMap) {
   if (!event || Number(event.sid) !== 1 || !event.i || !event.hn || !event.an) return null;
-  if (Number(event.s) === 1) {
-    console.log("CANLI EVENT:", event.hn, "-", event.an, "m:", JSON.stringify(event.m, null, 2));
-  }
-  if (!event || Number(event.sid) !== 1 || !event.i || !event.hn || !event.an) return null;
   const timestamp = Number(event.d) * 1000;
   if (!Number.isFinite(timestamp)) return null;
   const date = new Date(timestamp);
