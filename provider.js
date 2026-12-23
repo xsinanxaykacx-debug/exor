@@ -137,7 +137,7 @@ function registerMarketCatalog(payload) {
       if (!isMatchResultTotal || !Array.isArray(definition.m)) continue;
 
       for (const rawCode of definition.m) {
-        const match = String(rawCode).trim().match(/^(\\d+)_(\\d+)(?:_([0-9]+(?:[.,][0-9]+)?))?$/);
+        const match = String(rawCode).trim().match(/^(\d+)_(\d+)(?:_([0-9]+(?:[.,][0-9]+)?))?$/);
         if (!match) continue;
         const code = Number(match[1]) + "/" + Number(match[2]);
         MATCH_RESULT_TOTAL_COMBO_CODES.add(code);
