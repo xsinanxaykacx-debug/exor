@@ -451,6 +451,53 @@ export async function fetchLiveBulletin() {
   return [...merged.values()];
 }
 
+// Bülten /events yanıtı bazı maçlarda birleşik MS+Alt/Üst marketlerinin
+// yalnızca bir çizgisini (ör. 2.5) içeriyor. /event/{id} ayrıntısı ise
+// 1.5, 2.5, 3.5 ve diğer çizgileri birlikte döndürüyor. Filtre ve oran
+// görünümünün eksik kalmaması için maç detaylarını sınırlı eşzamanlılıkla al.
+async function hydratePrematchEvents(events, concurrency = 6) {
+  const source = Array.isArray(events) ? events : [];
+  const hydrated = new Array(source.length);
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < source.length) {
+      const index = cursor++;
+      const event = source[index];
+      try {
+        const detailPayload = await request(
+          BASE + "/event/" + encodeURIComponent(String(event.i))
+        );
+        registerMarketCatalog(detailPayload);
+        const detail = detailPayload?.event || detailPayload;
+        hydrated[index] = {
+          ...event,
+          ...detail,
+          m: Array.isArray(detail?.m)
+            ? detail.m
+            : (Array.isArray(event?.m) ? event.m : [])
+        };
+      } catch (error) {
+        // Detay servisi tek bir maçta hata verirse diğer maçları düşürme;
+        // o maç için /events yanıtındaki gerçek marketleri koru.
+        console.warn(
+          "Maç detay marketleri alınamadı:",
+          event?.hn || event?.i,
+          error?.message || error
+        );
+        hydrated[index] = event;
+      }
+    }
+  };
+
+  const workerCount = Math.min(
+    Math.max(1, Number(concurrency) || 6),
+    source.length
+  );
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return hydrated;
+}
+
 export async function fetchBulletin({ date } = {}) {
   const [leagueMap, prematchPayload, liveEvents] = await Promise.all([
     competitions(),
@@ -458,8 +505,9 @@ export async function fetchBulletin({ date } = {}) {
     fetchLiveBulletin().catch(() => [])
   ]);
   registerMarketCatalog(prematchPayload);
+  const prematchEvents = await hydratePrematchEvents(prematchPayload?.events);
   const events = [
-    ...(Array.isArray(prematchPayload?.events) ? prematchPayload.events : []),
+    ...prematchEvents,
     ...(Array.isArray(liveEvents) ? liveEvents.filter(event => Number(event.s) === 1 || event.sc) : [])
   ];
   const unique = new Map();
