@@ -77,7 +77,8 @@ function comboLineFromDefinition(definition, suffixLine = NaN) {
 }
 
 function registerMarketCatalog(payload) {
-  const catalog = payload?.m && typeof payload.m === "object" ? payload.m : null;
+  const root = payload?.data && typeof payload.data === "object" ? payload.data : payload;
+  const catalog = root?.m && typeof root.m === "object" && !Array.isArray(root.m) ? root.m : null;
 
   const registerCode = (code, definition, name) => {
     const isMatchResultTotal = isMatchResultTotalComboName(name);
@@ -132,7 +133,7 @@ function registerMarketCatalog(payload) {
   // Birleşik marketlerin çizgisi event marketinde her zaman sov/line/mg
   // alanında bulunmuyor. İddaa'nın grup sözlükleri (msg/dmsg), aynı mt/mst
   // kodunu ilgili Alt/Üst çizgisine bağlayan asıl kaynaktır.
-  const groupSources = [payload?.dmsg, payload?.msg]
+  const groupSources = [root?.dmsg, root?.msg]
     .filter(source => source && typeof source === "object");
   const seenGroups = new Set();
   for (const groups of groupSources) {
@@ -236,9 +237,16 @@ export function getMarketOutcomeName(market, outcome) {
 }
 
 export function getMarketOddsKey(market, outcome) {
-  const line = String(market?.sov ?? "").replace(/\.0$/, "").trim();
+  const line = String(market?.sov ?? market?.line ?? market?.handicap ?? market?.h ?? market?.hv ?? "").replace(/\.0$/, "").trim();
+  const group = String(market?.mg ?? "").trim();
+  // Aynı t/st/çizgi altında farklı market grupları bulunabilir.
+  // Grup kimliğini anahtara ekleyerek oranların birbirinin üzerine yazılmasını önle.
+  // mg yoksa resmî market adını kullan; bu ad maçlar arasında kararlı kalır.
+  const discriminator = group
+    ? "_G" + marketToken(group)
+    : "_N" + marketToken(getMarketDisplayName(market));
   return "MKT_" + Number(market?.t) + "_" + Number(market?.st) + "_" +
-    marketToken(line) + "_" + marketToken(getMarketOutcomeName(market, outcome));
+    marketToken(line) + "_" + marketToken(getMarketOutcomeName(market, outcome)) + discriminator;
 }
 
 function validOdd(value) {
@@ -328,6 +336,7 @@ export function normalizeMarkets(markets) {
 }
 function normalizeEvent(event, leagueMap) {
   if (!event || Number(event.sid) !== 1 || !event.i || !event.hn || !event.an) return null;
+  const markets = Array.isArray(event.m) ? event.m : (Array.isArray(event.markets) ? event.markets : []);
   const timestamp = Number(event.d) * 1000;
   if (!Number.isFinite(timestamp)) return null;
   const date = new Date(timestamp);
@@ -340,7 +349,7 @@ function normalizeEvent(event, leagueMap) {
     league: competition.name || "Di\u011fer Lig", country: competition.country || "",
     date: dateText, time, timestamp, live, finished: false,
     state: live ? "Canl\u0131" : "Ba\u015flamad\u0131", score: "",
-    odds: normalizeMarkets(event.m), markets: Array.isArray(event.m) ? event.m : [],
+    odds: normalizeMarkets(markets), markets, marketCount: markets.length,
     source: "iddaa.com", mbs: Number(event.mbc) || null
   };
 }
@@ -466,12 +475,20 @@ async function hydratePrematchEvents(events, concurrency = 6) {
         );
         registerMarketCatalog(detailPayload);
         const detail = detailPayload?.event || detailPayload;
+        registerMarketCatalog(detail);
+        // API sürümüne göre market dizisi event.m veya markets alanında,
+        // bazen de event sarmalayıcısının dışında gelebilir.
+        const marketCandidates = [
+          detail?.m, detail?.markets,
+          detailPayload?.event?.m, detailPayload?.event?.markets,
+          detailPayload?.markets, detailPayload?.m,
+          event?.m, event?.markets
+        ];
+        const completeMarkets = marketCandidates.find(Array.isArray) || [];
         hydrated[index] = {
           ...event,
           ...detail,
-          m: Array.isArray(detail?.m)
-            ? detail.m
-            : (Array.isArray(event?.m) ? event.m : [])
+          m: completeMarkets
         };
       } catch (error) {
         // Detay servisi tek bir maçta hata verirse diğer maçları düşürme;
