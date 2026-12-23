@@ -1,7 +1,7 @@
 import { exorAnalizTopluGecmisineEkle } from "../ui/render-history.js";
 import { firoMarketTone, firoProbabilityTone } from "../ui/render-cards.js";
 import { showProgress, updateProgress, hideProgress, showSkeleton, hideSkeleton } from "../ui/progress.js?v=20261210-2";
-import { fetchBulletin, getMarketDisplayName as bulletinMarketDisplayName, getMarketOutcomeName as bulletinMarketOutcomeName, getMarketOddsKey } from "../iddaa/provider.js?v=20261223-ms15-ms25";
+import { fetchBulletin, getMarketDisplayName as bulletinMarketDisplayName, getMarketOutcomeName as bulletinMarketOutcomeName, getMarketOddsKey } from "../iddaa/provider.js?v=20261223-combo-market-lines";
 import { referansCek, durumMesajiGoster, mackolikSayi } from "./scraper.js";
 import { applyBulkRefCheckSnapshot } from "../filters/bulk-selection.js";
 import { startLiveUpdate, stopLiveUpdate, isLiveUpdateActive, compareOddsChanges } from "./live-update.js";
@@ -225,8 +225,15 @@ function bulletinComboToken(value) {
   return String(value || "").toLocaleLowerCase("tr-TR").replace(/ı/g,"i").replace(/ü/g,"u").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ö/g,"o").replace(/ç/g,"c").replace(/[^a-z0-9]/g,"");
 }
 function bulletinComboMarketOptions() {
-  const options = new Map(BULLETIN_COMBO_MARKETS);
-  for (const match of Array.isArray(MACKOLIK_BULTEN_MACLARI) ? MACKOLIK_BULTEN_MACLARI : []) {
+  const matches = Array.isArray(MACKOLIK_BULTEN_MACLARI) ? MACKOLIK_BULTEN_MACLARI : [];
+  const hasCurrentOdds = key => matches.some(match => {
+    const value = Number(String(match?.odds?.[key] ?? "").replace(",", "."));
+    return Number.isFinite(value) && value > 1;
+  });
+  // Bilinen market anahtarlarını yalnızca güncel bültende oranı varsa göster.
+  // Böylece bulunmayan MS+1.5 / MS+3.5 çizgileri tarama menüsünde hayalet seçenek olmaz.
+  const options = new Map(BULLETIN_COMBO_MARKETS.filter(([key]) => hasCurrentOdds(key)));
+  for (const match of matches) {
     const odds = match?.odds && typeof match.odds === "object" ? match.odds : {};
     const rawMarkets = Array.isArray(match?.markets) ? match.markets : [];
     for (const market of rawMarkets) {
