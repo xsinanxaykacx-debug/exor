@@ -117,6 +117,40 @@ function registerMarketCatalog(payload) {
       registerCode(mt + "/" + mst, definition, name);
     }
   }
+
+  // Birleşik marketlerin çizgisi event marketinde her zaman sov/line/mg
+  // alanında bulunmuyor. İddaa'nın grup sözlükleri (msg/dmsg), aynı mt/mst
+  // kodunu ilgili Alt/Üst çizgisine bağlayan asıl kaynaktır.
+  const groupSources = [payload?.dmsg, payload?.msg]
+    .filter(source => source && typeof source === "object");
+  const seenGroups = new Set();
+  for (const groups of groupSources) {
+    for (const definition of Object.values(groups)) {
+      if (!definition || typeof definition !== "object" || seenGroups.has(definition)) continue;
+      seenGroups.add(definition);
+
+      const group = Number(definition.mg);
+      const groupLine = MATCH_RESULT_TOTAL_COMBO_GROUP_LINES.get(group);
+      const groupName = marketToken(definition.n);
+      const isMatchResultTotal = groupName.includes("macsonucu") &&
+        (groupName.includes("altust") || groupName.includes("au"));
+      if (!isMatchResultTotal || !Array.isArray(definition.m)) continue;
+
+      for (const rawCode of definition.m) {
+        const match = String(rawCode).trim().match(/^(\\d+)_(\\d+)(?:_([0-9]+(?:[.,][0-9]+)?))?$/);
+        if (!match) continue;
+        const code = Number(match[1]) + "/" + Number(match[2]);
+        MATCH_RESULT_TOTAL_COMBO_CODES.add(code);
+        const suffixLine = match[3] ? Number(match[3].replace(",", ".")) : NaN;
+        const line = [1.5, 2.5, 3.5].includes(suffixLine) ? suffixLine : groupLine;
+        if (!line) continue;
+        if (!MATCH_RESULT_TOTAL_COMBO_CODE_LINES.has(code)) {
+          MATCH_RESULT_TOTAL_COMBO_CODE_LINES.set(code, new Set());
+        }
+        MATCH_RESULT_TOTAL_COMBO_CODE_LINES.get(code).add(line);
+      }
+    }
+  }
 }
 
 function resolveCatalogMarketName(market, definition) {
