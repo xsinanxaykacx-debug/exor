@@ -210,6 +210,7 @@ export const MARKET_CATALOG_NAMES = Object.freeze({
   "2/724": "1. Yarı Sonucu ve Alt/Üstü {0}",
   "2/729": "Her İki Yarıda da Alt 1.5",
   "2/730": "Ev Sahibi Her İki Yarıyı Kazanır",
+  "2/866": "1. Yarı ve 2. Yarıda Karşılıklı Gol Olur",
   "2/720": "İY Karşılıklı Gol",
   "2/722": "Ev Sahibi İlk Yarı Alt/Üst",
   "2/723": "Deplasman İlk Yarı Alt/Üst",
