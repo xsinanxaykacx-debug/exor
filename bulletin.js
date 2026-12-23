@@ -216,6 +216,8 @@ const BULLETIN_COMBO_MARKETS = [
   ["TGA01","0-1 Gol"],["TGA23","2-3 Gol"],["TGA45","4-5 Gol"],["TGA6","6+ Gol"],
   ["MS15_1Alt","MS + 1,5 · 1 ve Alt"],["MS15_XAlt","MS + 1,5 · X ve Alt"],["MS15_2Alt","MS + 1,5 · 2 ve Alt"],
   ["MS15_1Ust","MS + 1,5 · 1 ve Üst"],["MS15_XUst","MS + 1,5 · X ve Üst"],["MS15_2Ust","MS + 1,5 · 2 ve Üst"],
+  ["MS25_1Alt","MS + 2,5 · 1 ve Alt"],["MS25_XAlt","MS + 2,5 · X ve Alt"],["MS25_2Alt","MS + 2,5 · 2 ve Alt"],
+  ["MS25_1Ust","MS + 2,5 · 1 ve Üst"],["MS25_XUst","MS + 2,5 · X ve Üst"],["MS25_2Ust","MS + 2,5 · 2 ve Üst"],
   ["MS35_1Alt","MS + 3,5 · 1 ve Alt"],["MS35_XAlt","MS + 3,5 · X ve Alt"],["MS35_2Alt","MS + 3,5 · 2 ve Alt"],
   ["MS35_1Ust","MS + 3,5 · 1 ve Üst"],["MS35_XUst","MS + 3,5 · X ve Üst"],["MS35_2Ust","MS + 3,5 · 2 ve Üst"]
 ];
@@ -1059,12 +1061,13 @@ export async function mackolikBultenMaciniSec(match, button, options = {}) {
     if (evInput) evInput.value = match.home;
     if (depInput) depInput.value = match.away;
     if (urlInput) urlInput.value = "https://www.iddaa.com/program";
-    const inputKeys = [
-      "MS1","MSX","MS2","IY1","IYX","IY2","KGVar","KGYok",
-      "A05Alt","A05Ust","A15Alt","A15Ust","A25Alt","A25Ust","A35Alt","A35Ust","A45Alt","A45Ust","A55Alt","A55Ust",
-      "IY05Alt","IY05Ust","IY15Alt","IY15Ust","TGA01","TGA23","TGA45","TGA6"
-    ];
     const odds = match.odds && typeof match.odds === "object" ? match.odds : {};
+    // Sabit ve birleşik market listesi tutmak yerine, eşleşmede gerçekten
+    // oranı bulunan tüm anahtarları mevcut analiz alanlarına aktar.
+    const inputKeys = Object.keys(odds).filter(key => {
+      const input = document.getElementById("ref" + key);
+      return input && "value" in input;
+    });
     for (const key of inputKeys) {
       const input = document.getElementById("ref" + key);
       if (!input) continue;
