@@ -37,10 +37,7 @@ export const state = {
   bulletinMatchActive: false,
   bulletinMatchInfo: null,
   bulletinMatchRows: [],
-  bulletinMatchCandidates: [],
   bulletinMatchOdds: [],
-  bulletinMatchTolerance: 0.03,
-  bulletinFilterOrdinals: new Set(),
   bulletinMatchedOrdinals: new Set(),
   bulletinMatchCounts: new Map(),
   bulletinMatchCountTotal: 0
@@ -797,148 +794,6 @@ export function summarizeBulletinRows(rows, columns) {
   return summary;
 }
 
-export function renderArchiveBulletinAction() {
-  const pager = byId("rustArchiveCount")?.closest(".rust-archive-pager");
-  if (!pager) return;
-  let section = byId("rustArchiveBulletinProfile");
-  if (!section) {
-    section = document.createElement("section");
-    section.id = "rustArchiveBulletinProfile";
-    section.className = "recommendation-panel";
-    pager.insertAdjacentElement("afterend", section);
-  }
-  section.replaceChildren();
-  if (!state.total || !state.sourceRows.length || !state.sourceGridActive) {
-    section.hidden = true;
-    return;
-  }
-  section.hidden = false;
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = "btn-primary";
-  button.textContent = "Bültende Eşleşen Maçları Bul";
-  button.addEventListener("click", () => runArchiveBulletinProfileMatch(section, button));
-  section.appendChild(button);
-}
-
-export function renderArchiveBulletinMatches(section, found, keys, archiveCount) {
-  const results = document.createElement("div");
-  results.className = "recommendation-list";
-  const summary = document.createElement("div");
-  summary.className = "recommendation-subtitle";
-  summary.textContent = "Arşiv filtresinde " + formatNumber(archiveCount) +
-    " maç · Oran profili karşılaştırmasında " + keys.length +
-    " market · Bülten eşleşmesi " + found.length;
-  results.appendChild(summary);
-  if (!found.length) {
-    const empty = document.createElement("div");
-    empty.className = "recommendation-empty";
-    empty.textContent = "MS1, MSX, MS2, KG Var veya KG Yok oranlarından hiçbiri ±0,05 toleransla arşivde eşleşmedi.";
-    results.appendChild(empty);
-  } else {
-    for (const item of found) {
-      const card = document.createElement("article");
-      card.className = "recommendation-item";
-      const heading = document.createElement("div");
-      heading.className = "recommendation-market";
-      heading.textContent = item.match.league + " · " + item.match.date + " " + item.match.time;
-      const teams = document.createElement("div");
-      teams.className = "recommendation-choice";
-      teams.textContent = item.match.home + " – " + item.match.away;
-      const odds = document.createElement("div");
-      odds.className = "recommendation-meta";
-      odds.textContent = item.values.map(value => value.key + " " + value.odd).join(" · ");
-      const historical = document.createElement("div");
-      historical.className = "recommendation-meta";
-      historical.textContent = "En yakın arşiv oran profili farkı: " +
-        item.difference.toFixed(3).replace(".", ",");
-      card.append(heading, teams, odds, historical);
-      results.appendChild(card);
-    }
-  }
-  section.appendChild(results);
-}
-
-function runArchiveBulletinProfileMatch(section, button) {
-  // Karşılaştırma yalnızca Rust arşiv tablosunda şu anda yüklenmiş sayfa satırlarını kullanır.
-  button.disabled = true;
-  button.textContent = "Bülten oranları karşılaştırılıyor…";
-  try {
-    // This bulletin comparison intentionally uses only the five 1X2 / BTTS outcomes.
-    const columns = getArchiveOddsColumns().filter(column =>
-      ["MS1", "MSX", "MS2", "KGVar", "KGYok"].includes(column.key)
-    );
-    if (!columns.length) {
-      throw new Error("Arşivde MS1, MSX, MS2, KG Var veya KG Yok oran sütunu bulunamadı.");
-    }
-
-    const toOdd = raw => {
-      const number = Number(String(raw ?? "").trim().replace(",", "."));
-      return Number.isFinite(number) && number > 1 ? number : null;
-    };
-
-    const archiveProfiles = [];
-    for (const row of state.sourceRows) {
-      const profile = Object.create(null);
-      for (const column of columns) {
-        const odd = toOdd(row.values?.[column.index]);
-        if (odd != null) profile[String(column.ordinal)] = odd;
-      }
-      if (Object.keys(profile).length) archiveProfiles.push(profile);
-    }
-    if (!archiveProfiles.length) {
-      throw new Error("Mevcut arşiv sayfasındaki satırlarda bu beş marketten geçerli oran bulunamadı.");
-    }
-
-    const bulletin = getCurrentBulletin().filter(match => match && !match.finished);
-    if (!bulletin.length) throw new Error("Önce Bülten bölümünden İddaa.com bültenini çek.");
-
-    const found = [];
-    for (const match of bulletin) {
-      const odds = match.odds && typeof match.odds === "object" ? match.odds : {};
-      const bulletinProfile = Object.create(null);
-      for (const column of columns) {
-        const odd = toOdd(resolveBulletinOdd(odds, column, match.markets));
-        if (odd != null) bulletinProfile[String(column.ordinal)] = odd;
-      }
-      if (!Object.keys(bulletinProfile).length) continue;
-
-      let best = null;
-      for (const profile of archiveProfiles) {
-        const common = Object.keys(bulletinProfile).filter(key => profile[key] != null);
-        const matched = common
-          .map(key => ({ key, difference: Math.abs(bulletinProfile[key] - profile[key]) }))
-          .filter(item => item.difference <= 0.0500001);
-        // Any one of MS1 / MSX / MS2 / KG Var / KG Yok is sufficient.
-        if (!matched.length) continue;
-        const average = matched.reduce((sum, item) => sum + item.difference, 0) / matched.length;
-        if (!best || matched.length > best.values.length ||
-            (matched.length === best.values.length && average < best.difference)) {
-          best = {
-            difference: average,
-            values: matched.map(item => {
-              const column = columns.find(entry => String(entry.ordinal) === item.key);
-              return { key: column?.name || item.key, odd: bulletinProfile[item.key] };
-            })
-          };
-        }
-      }
-      if (best) found.push({ match, ...best });
-    }
-
-    found.sort((a, b) => b.values.length - a.values.length || a.difference - b.difference);
-    renderArchiveBulletinMatches(section, found, columns, state.total);
-  } catch (error) {
-    const message = document.createElement("div");
-    message.className = "recommendation-empty";
-    message.textContent = error?.message || String(error);
-    section.appendChild(message);
-  } finally {
-    button.disabled = false;
-    button.textContent = "Bültende Eşleşen Maçları Bul";
-  }
-}
-
 export async function searchArchiveBulletinCombinations({
   odds,
   baseParams,
@@ -1076,7 +931,6 @@ export async function runArchiveBulletinMatch(match) {
     // previous full archive visible even though sourceRows contains fewer rows.
     await activateSourceGrid();
     updatePager();
-    renderArchiveBulletinAction();
     text("rustArchiveTiming", checkedQueries + " sorgu · mevcut arşiv filtre motoru");
     setStatus(
       matchedLevel
@@ -1260,7 +1114,6 @@ async function runSourceQuery(controller) {
   // This also removes stale rows left behind by a previous bulletin match.
   await activateSourceGrid();
   updatePager();
-  renderArchiveBulletinAction();
   text(
     "rustArchiveTiming",
     Number(result.elapsed_ms || 0).toLocaleString("tr-TR") +
@@ -1400,9 +1253,7 @@ async function runQuery() {
 
 function resetFilters() {
   state.bulletinMatchActive = false;
-  state.bulletinMatchCandidates = [];
   state.bulletinMatchRows = [];
-  state.bulletinFilterOrdinals = new Set();
   state.bulletinMatchedOrdinals = new Set();
   state.bulletinMatchCounts = new Map();
   state.bulletinMatchCountTotal = 0;
@@ -1418,7 +1269,6 @@ function resetFilters() {
   state.exactColumnFilters = new Set();
   state.filterHistory = [];
   renderFilterHistory();
-  byId("rustArchiveBulletinProfile")?.remove();
   const market = byId("rustArchiveMarket");
   if (market) market.value = "";
   state.sortOrdinal = sourceOrdinal("Tarih") ?? 0;
