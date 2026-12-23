@@ -390,8 +390,18 @@ export function filterExpiredHalfMarkets(markets, minute, finished = false) {
 
 export function mergeMarketSnapshots(previousMarkets, nextMarkets) {
   const merged = new Map();
-  const marketKey = market => [Number(market?.t), Number(market?.st), String(market?.sov ?? "")].join("|");
-  const outcomeKey = outcome => String(outcome?.i ?? outcome?.id ?? outcome?.n ?? "").trim();
+  // Aynı t/st altında farklı çizgiler bulunabilir. Bazı cevaplarda çizgi sov yerine
+  // market kimliği (i) veya grup (mg) ile ayrılır; yalnız t/st/sov kullanmak
+  // bu marketleri tek kayda indirip seçenekleri kaybettiriyordu.
+  const marketKey = market => {
+    const type = Number(market?.t);
+    const subtype = Number(market?.st);
+    const marketId = String(market?.i ?? market?.id ?? "").trim();
+    const line = String(market?.sov ?? market?.line ?? market?.handicap ?? market?.h ?? market?.hv ?? "").trim();
+    const group = String(market?.mg ?? "").trim();
+    return [type, subtype, marketId, line, group].join("|");
+  };
+  const outcomeKey = outcome => String(outcome?.i ?? outcome?.id ?? outcome?.no ?? outcome?.n ?? "").trim();
   for (const market of Array.isArray(previousMarkets) ? previousMarkets : []) {
     const key = marketKey(market);
     const outcomes = new Map((Array.isArray(market?.o) ? market.o : []).map(item => [outcomeKey(item), item]));
