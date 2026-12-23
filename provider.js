@@ -1,4 +1,4 @@
-import { MARKET_CATALOG_NAMES } from "./market-catalog.js?v=20261223-ms15-ms25";
+import { MARKET_CATALOG_NAMES } from "./market-catalog.js?v=20261223-combo-market-lines";
 const API = "/iddaa-api?path=";
 const BASE = "/sportsbook";
 const cache = new Map();
@@ -60,13 +60,27 @@ function isGenericMarketName(value) {
   return !name || /^(?:tanımlanmamış\s+bahis\s+türü|diğer\s+market|market\s+\d+\s*\/\s*\d+)$/iu.test(name);
 }
 
+function isMatchResultTotalComboName(value) {
+  const token = marketToken(value);
+  const isMatchResult = token.includes("macsonucu") || /^ms(?:ve|au|a)/.test(token);
+  return isMatchResult && (token.includes("altust") || token.includes("au"));
+}
+
+function comboLineFromDefinition(definition, suffixLine = NaN) {
+  if ([1.5, 2.5, 3.5].includes(suffixLine)) return suffixLine;
+  const groupLine = MATCH_RESULT_TOTAL_COMBO_GROUP_LINES.get(Number(definition?.mg));
+  if (groupLine) return groupLine;
+  const name = String(definition?.n || "");
+  const match = name.match(/(?:^|[^0-9])([123][,.]5)(?:$|[^0-9])/);
+  const namedLine = match ? Number(match[1].replace(",", ".")) : NaN;
+  return [1.5, 2.5, 3.5].includes(namedLine) ? namedLine : null;
+}
+
 function registerMarketCatalog(payload) {
   const catalog = payload?.m && typeof payload.m === "object" ? payload.m : null;
 
   const registerCode = (code, definition, name) => {
-    const token = marketToken(name);
-    const isMatchResultTotal = token.includes("macsonucu") &&
-      (token.includes("altust") || token.includes("au"));
+    const isMatchResultTotal = isMatchResultTotalComboName(name);
     const current = MARKET_CATALOG.get(code) || {
       name: "", description: "", sportType: null, live: false
     };
@@ -95,10 +109,8 @@ function registerMarketCatalog(payload) {
 
       if (marketToken(name).includes("macsonucu") &&
           (marketToken(name).includes("altust") || marketToken(name).includes("au"))) {
-        const group = Number(definition.mg);
         const suffixLine = match[3] ? Number(match[3].replace(",", ".")) : NaN;
-        const line = MATCH_RESULT_TOTAL_COMBO_GROUP_LINES.get(group) ??
-          ([1.5, 2.5, 3.5].includes(suffixLine) ? suffixLine : null);
+        const line = comboLineFromDefinition(definition, suffixLine);
         if (line) {
           if (!MATCH_RESULT_TOTAL_COMBO_CODE_LINES.has(code)) {
             MATCH_RESULT_TOTAL_COMBO_CODE_LINES.set(code, new Set());
@@ -128,11 +140,7 @@ function registerMarketCatalog(payload) {
       if (!definition || typeof definition !== "object" || seenGroups.has(definition)) continue;
       seenGroups.add(definition);
 
-      const group = Number(definition.mg);
-      const groupLine = MATCH_RESULT_TOTAL_COMBO_GROUP_LINES.get(group);
-      const groupName = marketToken(definition.n);
-      const isMatchResultTotal = groupName.includes("macsonucu") &&
-        (groupName.includes("altust") || groupName.includes("au"));
+      const isMatchResultTotal = isMatchResultTotalComboName(definition.n);
       if (!isMatchResultTotal || !Array.isArray(definition.m)) continue;
 
       for (const rawCode of definition.m) {
@@ -141,7 +149,7 @@ function registerMarketCatalog(payload) {
         const code = Number(match[1]) + "/" + Number(match[2]);
         MATCH_RESULT_TOTAL_COMBO_CODES.add(code);
         const suffixLine = match[3] ? Number(match[3].replace(",", ".")) : NaN;
-        const line = [1.5, 2.5, 3.5].includes(suffixLine) ? suffixLine : groupLine;
+        const line = comboLineFromDefinition(definition, suffixLine);
         if (!line) continue;
         if (!MATCH_RESULT_TOTAL_COMBO_CODE_LINES.has(code)) {
           MATCH_RESULT_TOTAL_COMBO_CODE_LINES.set(code, new Set());
