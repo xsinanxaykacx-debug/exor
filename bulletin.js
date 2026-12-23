@@ -238,7 +238,7 @@ function bulletinComboMarketOptions() {
     const rawMarkets = Array.isArray(match?.markets) ? match.markets : [];
     for (const market of rawMarkets) {
       const title = bulletinMarketDisplayName(market);
-      const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
+      const line = String(market.sov ?? market.line ?? market.handicap ?? market.h ?? market.hv ?? "").replace(/\.0$/,"").trim();
       for (const outcome of Array.isArray(market.o) ? market.o : []) {
         const name = String(outcome.n || "").trim();
         const key = getMarketOddsKey(market, outcome);
@@ -683,7 +683,7 @@ function buildBulletinMatchMarkets(match) {
   const groups = [];
   for (const market of rawMarkets) {
     const marketTitle = bulletinMarketDisplayName(market);
-    const line = String(market.sov ?? "").replace(/\.0$/,"").trim();
+    const line = String(market.sov ?? market.line ?? market.handicap ?? market.h ?? market.hv ?? "").replace(/\.0$/,"").trim();
     const displayTitle = line && marketTitle.includes(line) ? marketTitle : marketTitle + (line ? " · " + line : "");
     const outcomes = (Array.isArray(market.o) ? market.o : []).map(outcome => {
       const value = Number(String(outcome.odd ?? "").replace(",", "."));
